@@ -15,6 +15,7 @@ from scipy.stats import rankdata
 from .network import ACTIVATIONS, INITIALIZERS, RATES
 from .replicate import EPOCHS, ORIGINAL, REPLICATION, THRESHOLD
 from .sweep import DATA_SEEDS, DEPTHS, TASKS, TRAIN_SEEDS
+from .sweep import split as data_split
 
 SWEEP_METRICS = (
     "test_loss",
@@ -215,9 +216,20 @@ def sweep_records(root):
     return records, refits
 
 
+def accuracy_gap(candidate, control, size):
+    """Each split has the same test size. Sum integer counts before dividing."""
+    scaled = np.stack((candidate, control)) * size
+    correct = np.rint(scaled)
+    if not np.allclose(scaled, correct, rtol=0, atol=1e-9):
+        raise ValueError("Accuracy is incompatible with the test set size")
+    a, b = correct.astype(np.int64)
+    return int(a.sum() - b.sum()) / (size * a.size)
+
+
 def sweep(root):
     records, refits = sweep_records(root)
     summary, diagnostic, probes = [], [], []
+    test_sizes = {t: len(data_split(t, DATA_SEEDS[0])[3]) for t in TASKS}
     for task, activation, depth, method in product(TASKS, ACTIVATIONS, DEPTHS, RATES):
         cell = {"task": task, "activation": activation, "depth": depth, "optimizer": method}
         values = {}
@@ -253,7 +265,9 @@ def sweep(root):
                         **contrast(delta),
                         "mean_test_loss": data["test_loss"].mean(),
                         "mean_glorot_loss": ref["test_loss"].mean(),
-                        "accuracy_gap": (data["accuracy"] - ref["accuracy"]).mean(),
+                        "accuracy_gap": accuracy_gap(
+                            data["accuracy"], ref["accuracy"], test_sizes[task]
+                        ),
                     }
                 )
                 if task == "digits":

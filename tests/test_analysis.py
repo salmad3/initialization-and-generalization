@@ -25,6 +25,16 @@ class AnalysisTests(unittest.TestCase):
         self.assertFalse(analyze.contrast(np.array([[-3, 1]]))["reversal"])
         self.assertFalse(analyze.contrast(np.array([[0, 0, -1, 1]]))["reversal"])
 
+    def test_accuracy_is_counted_before_averaging(self):
+        a = np.array([[43, 44], [42, 45]]) / 45
+        b = np.array([[42, 44], [44, 44]]) / 45
+        self.assertEqual(analyze.accuracy_gap(a, b, 45), 0)
+        b[0, 0] = 41 / 45
+        self.assertEqual(analyze.accuracy_gap(a, b, 45), 1 / 180)
+        b[0, 0] = 0.999
+        with self.assertRaisesRegex(ValueError, "test set size"):
+            analyze.accuracy_gap(a, b, 45)
+
     def test_intervals_reproducible(self):
         x = np.array([[1.0, 3.0], [1.0, 3.0], [1.0, 3.0]])
         z = analyze.intervals(x, 1000)
