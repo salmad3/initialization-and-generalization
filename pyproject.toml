@@ -17,3 +17,4 @@ line-length = 100
 
 [tool.uv]
 constraint-dependencies = ["joblib==1.5.3"]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]
