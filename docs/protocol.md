@@ -2,7 +2,7 @@
 
 ## Question
 
-Do the proportion of paired wins and the mean test loss favor different initializers? A win means strictly lower binary log loss on the same held-out examples. All differences subtract the Glorot result from the alternative. A positive difference favors Glorot. A tie contributes to neither win count.
+Do the proportion of paired wins and the mean test loss favor different initializers? A win means strictly lower binary log loss on the same held-out examples. A tie contributes to neither win count. We subtract Glorot’s result from the alternative’s. A positive loss gap favors Glorot, while a positive accuracy gap favors the alternative.
 
 Both two-moons grids and their win counts predate this repository. We reimplemented them to check reproducibility. The second experiment extends the question to other tasks and training conditions. We recorded its design in commit `cacba6b` before implementing the sweep. The extension is exploratory and has no external preregistration. The final section describes implementation details and subsequent checks.
 
@@ -12,7 +12,7 @@ Use the existing two-moon grids with 350 training and 4,000 test points, noise 0
 
 ## Extension
 
-Hold the output layer fixed to exactly the same Glorot-normal draw across four hidden-weight schemes. This separates hidden-weight effects from the effect of changing the readout. The extension changes other dimensions too, so comparisons to the old grid do not isolate a causal effect of changing the readout.
+Initialize the output layer with the same Glorot-normal draw for all four schemes. Train it along with the hidden layers. Within each comparison, only the initial hidden weights differ. The extension also changes the architecture and training schedule, so comparing it with the earlier experiments cannot isolate the effect of the initial output weights.
 
 | Factor | Values |
 | --- | --- |
