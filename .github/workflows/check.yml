@@ -1,0 +1,26 @@
+name: Verify experiments
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install pinned numerical packages
+        run: |
+          python3 -m venv .bootstrap
+          .bootstrap/bin/python -m pip install uv==0.11.13
+          .bootstrap/bin/uv sync --frozen --no-install-project --python /usr/bin/python3
+      - name: Verify gradients, trial grids, summaries and figures
+        run: .venv/bin/python scripts/check.py
