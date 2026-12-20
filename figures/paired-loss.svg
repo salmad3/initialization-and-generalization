@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="666" height="610"
+    viewBox="0 0 666 610" role="img" aria-labelledby="title desc">
+<title id="title">Two moons. Test log loss for fixed standard deviation 0.01 minus Glorot</title>
+<desc id="desc">Pairs are ranked separately at each learning rate. At rate 0.8, fixed scale has lower loss in 192 of 300 pairs. The mean difference is +0.0103 nats. At rate 0.4, fixed scale has lower loss in 106 of 300 pairs. The mean difference is +0.0760 nats.</desc>
+<style>
+text { font: 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+       font-variant-numeric: tabular-nums; fill: #54606a }
+.title, .rate, .estimate { fill: #1a2024; font-weight: 600; letter-spacing: -.3px }
+.title { font-size: 21px }
+.rate { font-size: 19px }
+.estimate { font-size: 17px }
+.tick { font-size: 14px }
+.count { fill: currentColor; font-weight: 500 }
+.grid { stroke: #d5dbe0 }
+.zero { stroke: #88939e }
+.fixed { color: #056993 }
+.glorot { color: #af440e }
+.bars { fill: currentColor; opacity: .79 }
+.span { stroke: currentColor; stroke-width: 1.5 }
+.mean { stroke: #1a2024; stroke-width: 1.3; stroke-dasharray: 4 5 }
+.mark { fill: #1a2024 }
+@media (prefers-color-scheme: dark) {
+  text { fill: #afb8c1 }
+  .title, .rate, .estimate, .mark { fill: #f1f1ec }
+  .grid { stroke: #333d49 }
+  .zero { stroke: #758190 }
+  .fixed { color: #7dcbf4 }
+  .glorot { color: #ff9e67 }
+  .mean { stroke: #f1f1ec }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trace { animation: trace 1.4s cubic-bezier(.18,.6,.25,1) both }
+  .later { animation-delay: .18s }
+  @keyframes trace { from { stroke-dashoffset: 36 } to { stroke-dashoffset: 0 } }
+}
+</style>
+<text class="title" x="4" y="23">Paired test log loss differences</text>
+<text x="662" y="23" text-anchor="end">Fixed scale − Glorot, in nats</text>
+<path class="grid" d="M4 38H662"/>
+<g transform="translate(0 75)">
+<text class="rate" x="62">Learning rate 0.8</text>
+<path class="mean" d="M487 -6h43"/><circle class="mark" cx="487" cy="-6" r="3"/>
+<text class="estimate" x="662" text-anchor="end">Mean +0.0103</text>
+<text class="tick" x="51" y="25.00" dy="5" text-anchor="end">+0.20</text><path class="grid" d="M62 25.00h600"/>
+<text class="tick" x="51" y="85.00" dy="5" text-anchor="end">+0.10</text><path class="grid" d="M62 85.00h600"/>
+<text class="tick" x="51" y="145.00" dy="5" text-anchor="end">0</text><path class="zero" d="M62 145.00h600"/>
+<text class="tick" x="51" y="175.00" dy="5" text-anchor="end">−0.05</text><path class="grid" d="M62 175.00h600"/>
+<g class="fixed">
+<path class="bars" d="M62 145V182.17h2V178.58h2V175.18h2V170.08h2V168.30h2V167.01h2V166.88h2V165.72h2V165.38h2V165.19h2V164.94h2V164.68h2V164.48h2V163.46h2V162.69h2V162.41h2V162.18h2V161.85h2V161.14h2V160.84h2V160.83h2V160.66h2V160.54h2V160.27h2V160.25h2V160.18h2V160.16h2V159.89h2V159.79h2V159.75h2V159.69h2V159.62h2V159.60h2V159.52h2V159.50h2V158.99h2V158.82h2V158.66h2V158.48h2V158.45h2V158.43h2V158.28h2V158.19h2V158.07h2V157.70h2V157.59h2V157.15h2V156.99h2V156.49h2V156.37h2V156.15h2V155.68h2V155.55h2V155.41h2V155.29h2V155.28h2V154.97h2V154.42h2V154.40h2V154.26h2V153.65h2V153.65h2V153.30h2V153.30h2V153.21h2V153.12h2V153.11h2V153.09h2V152.84h2V152.69h2V152.63h2V152.49h2V152.47h2V152.27h2V152.18h2V152.14h2V152.06h2V152.04h2V151.78h2V151.70h2V151.55h2V151.55h2V151.45h2V151.17h2V151.11h2V151.10h2V151.06h2V151.04h2V151.02h2V150.95h2V150.75h2V150.69h2V150.65h2V150.61h2V150.59h2V150.30h2V150.23h2V150.21h2V150.17h2V150.06h2V149.95h2V149.94h2V149.90h2V149.89h2V149.87h2V149.85h2V149.84h2V149.81h2V149.71h2V149.69h2V149.68h2V149.61h2V149.40h2V149.38h2V149.28h2V149.27h2V149.26h2V149.18h2V149.09h2V149.06h2V148.98h2V148.98h2V148.92h2V148.79h2V148.67h2V148.45h2V148.45h2V148.26h2V148.23h2V148.17h2V148.08h2V148.07h2V148.05h2V148.03h2V148.03h2V148.01h2V147.92h2V147.85h2V147.82h2V147.79h2V147.76h2V147.76h2V147.75h2V147.74h2V147.74h2V147.54h2V147.27h2V147.26h2V147.22h2V147.22h2V147.17h2V147.14h2V147.11h2V147.09h2V147.02h2V147.00h2V146.97h2V146.90h2V146.86h2V146.81h2V146.80h2V146.56h2V146.42h2V146.28h2V146.11h2V146.10h2V146.09h2V145.97h2V145.95h2V145.91h2V145.89h2V145.84h2V145.75h2V145.73h2V145.72h2V145.58h2V145.55h2V145.47h2V145.47h2V145.44h2V145.36h2V145.34h2V145.34h2V145.31h2V145.29h2V145.28h2V145.28h2V145.23h2V145.18h2V145.13h2V145.10h2V145.08h2V145Z"/>
+<path class="span" d="M64 192h380"/>
+<text class="count" x="254" y="216" text-anchor="middle">192 wins for fixed scale</text></g>
+<g class="glorot">
+<path class="bars" d="M446 145V144.96h2V144.95h2V144.90h2V144.86h2V144.86h2V144.79h2V144.79h2V144.78h2V144.76h2V144.62h2V144.53h2V144.52h2V144.47h2V144.41h2V144.38h2V144.35h2V144.25h2V144.17h2V144.09h2V144.08h2V144.02h2V143.97h2V143.93h2V143.86h2V143.82h2V143.75h2V143.75h2V143.66h2V143.64h2V143.63h2V143.54h2V143.48h2V143.45h2V143.44h2V143.43h2V143.42h2V143.37h2V143.36h2V143.25h2V143.19h2V142.88h2V142.83h2V142.79h2V142.73h2V142.69h2V142.40h2V142.37h2V142.29h2V142.26h2V142.24h2V142.06h2V142.04h2V141.49h2V141.44h2V141.40h2V141.18h2V141.03h2V140.61h2V140.49h2V140.37h2V140.34h2V140.23h2V139.94h2V139.88h2V138.71h2V138.55h2V138.45h2V138.27h2V138.15h2V137.96h2V137.28h2V136.06h2V135.32h2V104.32h2V82.75h2V78.19h2V68.62h2V67.64h2V67.31h2V66.69h2V64.56h2V63.92h2V62.52h2V59.24h2V57.07h2V56.76h2V55.75h2V54.64h2V54.48h2V53.95h2V53.75h2V53.35h2V52.01h2V51.90h2V51.68h2V51.57h2V51.42h2V49.46h2V49.43h2V48.87h2V48.56h2V47.74h2V46.80h2V44.49h2V43.50h2V41.04h2V33.39h2V29.63h2V145Z"/>
+<path class="span" d="M448 192h212"/>
+<text class="count" x="554" y="216" text-anchor="middle">108 wins for Glorot</text></g>
+<path class="mean trace" d="M62 138.85h600"/><circle class="mark" cx="62" cy="138.85" r="3"/></g>
+<g transform="translate(0 338)">
+<text class="rate" x="62">Learning rate 0.4</text>
+<path class="mean" d="M487 -6h43"/><circle class="mark" cx="487" cy="-6" r="3"/>
+<text class="estimate" x="662" text-anchor="end">Mean +0.0760</text>
+<text class="tick" x="51" y="25.00" dy="5" text-anchor="end">+0.20</text><path class="grid" d="M62 25.00h600"/>
+<text class="tick" x="51" y="85.00" dy="5" text-anchor="end">+0.10</text><path class="grid" d="M62 85.00h600"/>
+<text class="tick" x="51" y="145.00" dy="5" text-anchor="end">0</text><path class="zero" d="M62 145.00h600"/>
+<text class="tick" x="51" y="175.00" dy="5" text-anchor="end">−0.05</text><path class="grid" d="M62 175.00h600"/>
+<g class="fixed">
+<path class="bars" d="M62 145V169.14h2V168.57h2V165.69h2V165.00h2V163.61h2V159.81h2V158.27h2V157.53h2V156.58h2V156.39h2V155.86h2V155.56h2V155.40h2V155.07h2V154.88h2V154.54h2V154.46h2V154.33h2V154.30h2V154.19h2V154.17h2V153.99h2V153.21h2V152.99h2V152.52h2V152.14h2V152.09h2V152.03h2V152.02h2V151.95h2V151.80h2V151.67h2V151.51h2V151.03h2V150.99h2V150.76h2V150.61h2V150.56h2V150.34h2V150.13h2V150.08h2V150.07h2V149.83h2V149.48h2V149.46h2V149.28h2V149.18h2V149.14h2V149.13h2V149.10h2V148.68h2V148.52h2V148.31h2V148.29h2V148.06h2V148.04h2V148.04h2V148.00h2V148.00h2V147.99h2V147.90h2V147.90h2V147.76h2V147.76h2V147.59h2V147.55h2V147.46h2V147.45h2V147.38h2V147.30h2V147.19h2V147.18h2V147.10h2V146.86h2V146.83h2V146.67h2V146.61h2V146.56h2V146.46h2V146.41h2V146.39h2V146.25h2V145.99h2V145.87h2V145.81h2V145.72h2V145.67h2V145.58h2V145.56h2V145.55h2V145.52h2V145.50h2V145.47h2V145.45h2V145.43h2V145.41h2V145.38h2V145.34h2V145.32h2V145.31h2V145.30h2V145.27h2V145.06h2V145.06h2V145.05h2V145.05h2V145Z"/>
+<path class="span" d="M64 192h208"/>
+<text class="count" x="168" y="216" text-anchor="middle">106 wins for fixed scale</text></g>
+<g class="glorot">
+<path class="bars" d="M274 145V144.99h2V144.97h2V144.94h2V144.89h2V144.87h2V144.85h2V144.55h2V144.41h2V144.37h2V144.35h2V144.24h2V144.23h2V144.21h2V144.19h2V143.88h2V143.85h2V143.83h2V143.82h2V143.55h2V143.55h2V143.47h2V143.39h2V143.19h2V143.16h2V142.97h2V142.90h2V142.70h2V142.32h2V142.14h2V141.73h2V141.63h2V141.63h2V141.31h2V141.15h2V140.95h2V140.89h2V140.79h2V140.65h2V140.43h2V140.11h2V139.83h2V138.73h2V137.75h2V134.74h2V132.91h2V131.89h2V130.36h2V130.02h2V126.92h2V118.16h2V116.99h2V115.88h2V114.05h2V103.54h2V88.20h2V84.98h2V82.80h2V82.47h2V82.07h2V77.15h2V75.84h2V70.75h2V70.09h2V69.84h2V68.06h2V64.97h2V64.51h2V64.31h2V64.13h2V62.13h2V59.74h2V57.21h2V56.44h2V56.08h2V55.54h2V55.48h2V54.96h2V54.55h2V54.49h2V54.31h2V54.24h2V53.91h2V53.66h2V53.45h2V53.44h2V52.77h2V52.37h2V51.36h2V51.33h2V51.28h2V51.15h2V51.10h2V50.45h2V50.04h2V49.48h2V49.26h2V48.87h2V48.84h2V48.73h2V48.60h2V48.04h2V47.45h2V46.80h2V45.80h2V45.72h2V45.59h2V45.21h2V44.90h2V44.71h2V44.67h2V44.53h2V44.11h2V43.45h2V43.43h2V42.80h2V42.75h2V42.66h2V42.56h2V42.52h2V42.46h2V42.33h2V42.28h2V42.23h2V42.02h2V41.92h2V41.90h2V41.88h2V41.82h2V41.71h2V41.45h2V40.91h2V40.77h2V40.25h2V40.20h2V40.10h2V39.98h2V39.88h2V39.85h2V39.83h2V39.56h2V39.52h2V39.49h2V39.48h2V39.26h2V39.25h2V39.20h2V39.15h2V39.14h2V39.10h2V39.04h2V39.00h2V38.84h2V38.76h2V38.76h2V38.63h2V38.22h2V38.11h2V38.02h2V37.96h2V37.73h2V37.46h2V37.40h2V37.37h2V37.34h2V37.31h2V37.30h2V37.22h2V37.03h2V36.80h2V36.77h2V36.76h2V36.57h2V36.34h2V36.19h2V35.65h2V35.27h2V35.26h2V35.03h2V34.28h2V33.79h2V33.78h2V33.48h2V33.32h2V32.43h2V32.21h2V31.62h2V31.54h2V31.32h2V30.87h2V30.29h2V30.12h2V29.66h2V29.64h2V29.35h2V145Z"/>
+<path class="span" d="M276 192h384"/>
+<text class="count" x="468" y="216" text-anchor="middle">194 wins for Glorot</text></g>
+<path class="mean trace later" d="M62 99.38h600"/><circle class="mark" cx="62" cy="99.38" r="3"/></g>
+<text x="4" y="598">Each panel ranks 300 pairs. Width shows wins and height shows the margin.</text>
+</svg>

@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>What a win count hides · Weight initialization on two moons</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fcfbf8, #101318);
+  --ink: light-dark(#1a2024, #f1f1ec);
+  --sub: light-dark(#54606a, #afb8c1);
+  --line: light-dark(#dcdedb, #30383e);
+  --rule: light-dark(#9ba2a4, #869099);
+  --surface: light-dark(#ebece9, #252d33);
+  --fixed: light-dark(#056993, #7dcbf4);
+  --glorot: light-dark(#af440e, #ff9e67);
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+* { box-sizing: border-box }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  margin: 0;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+main { width: min(824px, 91%); margin: 0 auto; padding-bottom: 5rem }
+a, button { color: inherit; text-decoration: none }
+button { font: inherit; border: none; background: none; padding: 0; cursor: pointer }
+button:hover, a:hover, summary:hover { color: var(--fixed) }
+:focus-visible { outline: 2px solid var(--fixed); outline-offset: 4px }
+header, nav, .row, .brand, .readout, .arrows, .legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+header { padding: 18px 0 13px; font-size: 14px; border-bottom: 1px solid var(--line) }
+.brand { gap: 10px; font-weight: 580; letter-spacing: -.02em }
+nav { font-size: 13px; color: var(--sub) }
+nav a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 0 }
+.icon { display: grid; place-items: center; height: 32px; width: 32px; border-radius: 50% }
+.icon:hover { background: var(--surface) }
+.fixed { color: var(--fixed) }
+.glorot { color: var(--glorot) }
+h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 450; text-wrap: balance }
+h1 { margin: 27px 0 8px; font-size: clamp(35px, 6vw, 49px); letter-spacing: -.047em; line-height: 1.13 }
+h2 { margin: 30px 0 10px; font-size: 28px; line-height: 1.2; letter-spacing: -.035em }
+p { text-wrap: pretty; margin: 0 }
+.lead { font-size: 18px; line-height: 1.45; letter-spacing: -.012em; max-width: 77ch }
+.controls { margin: 26px 0 18px; border-bottom: 1px solid var(--line); padding-bottom: 11px }
+#condition { display: flex; gap: 22px; color: var(--sub); font-size: 14px }
+#condition button { position: relative; padding: 5px 0 }
+#condition button[aria-pressed="true"] { color: var(--ink); font-weight: 570 }
+#condition button[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: auto 0 -13px; height: 2px; background: var(--ink);
+}
+#unit { display: flex; gap: 3px; font-size: 13px; color: var(--sub) }
+#unit button { padding: 6px 10px; border-radius: 6px }
+#unit button[aria-pressed="true"] { color: var(--ink); background: var(--surface); font-weight: 540 }
+.caption { font-size: 13px; color: var(--sub); margin-bottom: 7px }
+.caption strong { color: var(--ink); font-size: 14px; font-weight: 550 }
+.legend { gap: 16px; font-size: 13px; font-weight: 530 }
+.legend span { white-space: nowrap }
+.legend span::before, tbody th span::before {
+  content: ""; display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; background: currentColor; margin-right: 6px;
+}
+#plot { width: 100%; height: clamp(208px, 28vw, 245px); display: block; touch-action: pan-y; cursor: crosshair }
+#plot text, .num { font: 12px var(--mono); letter-spacing: -.025em; fill: var(--sub) }
+#plot .axis { stroke: var(--line) }
+#plot .zero { stroke: var(--rule) }
+#plot .mean { fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3px }
+#marker { pointer-events: none }
+#marker line { stroke: var(--sub); stroke-dasharray: 2 3 }
+#marker circle { stroke: var(--paper); fill: var(--ink); stroke-width: 1.6 }
+.readout { font-size: 13px; line-height: 1.65; color: var(--sub); margin-top: 2px }
+.readout b { font-weight: 520; color: var(--ink) }
+.arrows { gap: 4px }
+.arrows .icon { border: 1px solid var(--line) }
+.arrows .icon:disabled { opacity: .42; cursor: default }
+#record { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: baseline }
+#record span { white-space: nowrap }
+#counterpart { font-size: 13px; color: var(--sub); margin-top: 3px }
+@media (min-width: 565px) { #record { column-gap: 16px } }
+table { width: 100%; border-spacing: 0; margin: 12px 0 16px; font-size: 14px }
+th, td { padding: 9px 0 9px 8px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400 }
+thead th { font-size: 13px; color: var(--sub); line-height: 1.2 }
+th:first-child { padding-left: 0; text-align: left }
+tbody th { font-weight: 550 }
+td { font: 13px var(--mono); letter-spacing: -.025em }
+#settings { color: var(--sub); font-size: 13px; margin-top: 10px }
+#finding { font-size: 15px; margin-bottom: 25px; max-width: 85ch }
+.method { color: var(--sub); font-size: 15px; max-width: 85ch }
+#limits { margin: 18px 0 12px; width: 100%; font-size: 14px }
+.band {
+  display: grid; grid-template-columns: 150px 1fr minmax(158px, auto); align-items: center;
+  column-gap: 14px; width: 100%; text-align: left; color: var(--sub); padding: 9px 0;
+}
+.band span:last-child { text-align: right }
+.band.active { color: var(--ink); font-weight: 600 }
+.band:hover .range { color: var(--fixed) }
+.range { position: relative; height: 12px; display: block }
+.range::before { content: ""; position: absolute; left: 20%; top: -9px; bottom: -9px; border-left: 1px dashed var(--rule) }
+.range i { position: absolute; top: 50%; left: var(--lo); width: var(--span); border-top: 1px solid currentColor; }
+.range i::before, .range i::after {
+  content: ""; position: absolute; top: -4px; height: 7px; width: 1px; background: currentColor;
+}
+.range i::before { left: 0 }
+.range i::after { right: 0 }
+.range b { position: absolute; top: 50%; left: var(--mean); width: 8px; height: 8px; background: currentColor; border-radius: 50%; transform: translate(-50%, -50%) }
+.range b, .range i { transition: color .15s }
+#limits .key { font-size: 12px; align-items: end; color: var(--sub) }
+.scale { position: relative; display: flex; justify-content: space-between; font: 11px var(--mono) }
+.scale span { position: absolute; left: 20%; transform: translateX(-50%) }
+details { border-top: 1px solid var(--line); font-size: 14px; padding: 14px 0; color: var(--sub) }
+summary { color: var(--ink); font-weight: 530; cursor: pointer }
+details p { max-width: 84ch; margin: 10px 0 }
+details a, footer a { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px }
+footer { border-top: 1px solid var(--line); padding: 16px 0; font-size: 13px; color: var(--sub) }
+@media (max-width: 700px) {
+  .controls { flex-wrap: wrap; gap: 18px; margin: 18px 0 8px; border-bottom: none; padding: 0 }
+  #condition { width: 100%; gap: 9px; justify-content: space-between; border-bottom: 1px solid var(--line) }
+  #condition button[aria-pressed="true"]::after { bottom: -1px }
+  #condition button { padding: 9px 0 }
+  #unit { margin-left: -6px }
+  .caption { flex-wrap: wrap; gap: 5px; margin-bottom: 2px }
+  .readout { gap: 8px }
+  #record { gap: 1px 10px }
+  #identity { flex: 1 0 100% }
+  .band { grid-template-columns: 105px 1fr 155px; column-gap: 8px }
+  .lead { font-size: 16px }
+}
+@media (max-width: 490px) {
+  header { padding: 10px 0; gap: 5px }
+  .brand { font-size: 13px; gap: 6px }
+  nav { gap: 7px }
+  nav a { font-size: 12px }
+  #condition { font-size: 12px; gap: 6px }
+  h1 { margin-top: 21px; font-size: clamp(28px, 8.65vw, 37px) }
+  h2 { font-size: 25px }
+  .num, #plot text, #record { font-size: 11px }
+  .readout, #record { gap: 1px 7px }
+  .arrows { gap: 3px }
+  td, tbody th { font-size: 12px }
+  thead th { font-size: 11px }
+  th, td { padding-left: 4px }
+  .band { grid-template-columns: 83px 1fr 120px; font-size: 12px; column-gap: 7px }
+  .band .num { font-size: 10px }
+  .scale { font-size: 0 }
+  .scale span { position: absolute; transform: translateX(-50%); font-size: 10px; bottom: 0 }
+  .wide { display: none }
+  main { width: 92% }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #bars { transform-origin: 0 var(--baseline); animation: trace .28s ease-out }
+  @keyframes trace { from { transform: scaleY(.08) } to { transform: scaleY(1) } }
+}
+@media print { .controls, nav, .arrows { display: none } main { width: 100% } }
+[hidden] { display: none !important }
+#views { display: flex; gap: 19px; font-size: 14px; color: var(--sub) }
+#views button { padding: 6px 0 }
+#views button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 6px }
+#method { display: flex; align-items: center; gap: 5px; margin: 20px 0 14px -10px; font-size: 14px; color: var(--sub) }
+#method button { padding: 7px 10px; border-radius: 5px }
+#method button[aria-pressed="true"] { color: var(--ink); background: var(--surface); font-weight: 540 }
+#method span { padding-left: 7px; color: var(--sub); font-size: 13px }
+#sweep #rule { max-width: 90ch; font-size: 14px }
+.matrix-layout { display: grid; grid-template-columns: minmax(0,1.9fr) minmax(220px,1fr); gap: 29px; align-items: start; margin: 19px 0 21px }
+#matrix { margin: 0; table-layout: fixed; font-size: 13px }
+#matrix thead th { text-align: center; padding: 0 0 8px; font-size: 12px; font-weight: 530 }
+#matrix thead th:first-child { text-align: left; width: 81px }
+#matrix tbody .task { border: none; padding: 12px 0 4px; font-size: 14px; font-weight: 590 }
+#matrix tbody th { font-weight: 400; font-size: 13px }
+#matrix tbody td { padding: 0 0 0 4px; font-size: 12px }
+#matrix button {
+  width: 100%; display: flex; justify-content: space-evenly; align-items: baseline;
+  font-family: var(--mono); letter-spacing: -.025em; padding: 8px 0;
+}
+#matrix button span:last-child { text-align: right }
+#matrix button:hover, #matrix button[aria-pressed=true] { background: var(--surface) }
+#matrix button[aria-pressed=true] { box-shadow: inset 0 -2px var(--ink) }
+#matrix button.flip span { text-decoration: underline; text-underline-offset: 3px; font-weight: 650 }
+#matrix button:focus-visible { outline-offset: -2px }
+#detail { position: sticky; top: 14px; line-height: 1.55; font-size: 14px }
+#detail h2 { margin: 0 0 6px; font-size: 24px }
+#detail .config { font-size: 13px; color: var(--sub); margin-bottom: 15px }
+#detail p { margin-bottom: 12px }
+#detail .num { font-size: 13px }
+#detail th, #detail td { font-size: 12px; padding: 7px 0 7px 4px }
+#detail th:first-child { padding-left: 0 }
+#detail tbody th { font-weight: 540 }
+#detail .range-note { font-size: 13px; color: var(--sub) }
+#sweep .legend { justify-content: start; margin: 9px 0; flex-wrap: wrap; gap: 9px 18px }
+#sweep .legend small { font-size: 13px; color: var(--sub); font-weight: 400 }
+@media(max-width: 765px) {
+  .matrix-layout { display: flex; flex-direction: column-reverse; gap: 12px; margin-top: 5px }
+  #detail { z-index: 2; top: 0; background: var(--paper); padding: 8px 0; width: 100%; border-block: 1px solid var(--line) }
+  #detail h2, #detail .config { font: 550 13px/1.3 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: normal; display: inline; margin: 0 }
+  #detail p, #detail .range-note { font-size: 12px; margin: 3px 0 0; line-height: 1.45 }
+  #detail table { display: none }
+  #matrix button { scroll-margin-block: 135px }
+}
+@media(max-width: 490px) {
+  .brand span { display: none }
+  #views { gap: 15px; font-size: 13px }
+  #method, #method span { font-size: 12px; gap: 0 }
+  #method button { padding-inline: 8px }
+  #method span { padding-left: 2px }
+  #matrix thead th:first-child { width: 62px }
+  #matrix tbody th { font-size: 12px }
+  #matrix tbody td { font-size: 11px; padding-left: 1px }
+  #matrix button { padding-block: 10px; letter-spacing: -.05em }
+  #matrix thead th { font-size: 11px }
+}
+@media(max-width: 357px) {
+  #matrix button { font-size: 10px }
+  #method button { padding-inline: 6px }
+  #method { margin-left: -5px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="30" height="22" viewBox="0 0 30 22" fill="none" stroke-width="2.6" stroke-linecap="round">
+      <path d="M2 13a9 9 0 0 1 18 0" stroke="var(--fixed)"/>
+      <path d="M10 9a9 9 0 0 0 18 0" stroke="var(--glorot)"/>
+    </svg>
+    <span>Weight initialization</span>
+  </div>
+  <div id="views" role="group" aria-label="Experiment">
+    <button type="button" id="show-pairs" aria-pressed="true">Two moons</button>
+    <button type="button" id="show-sweep" aria-pressed="false">Sweep</button>
+  </div>
+  <nav aria-label="Page options">
+    <a href="../results/replication.csv" id="download" download>
+      <svg aria-hidden="true" width="14" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35">
+        <path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4"/>
+      </svg>
+      CSV
+    </a>
+    <button type="button" id="theme" class="icon" aria-label="Switch color theme">
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3">
+        <circle cx="9" cy="9" r="7.6"/><path d="M9 1.4a7.6 7.6 0 0 0 0 15.2Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </nav>
+</header>
+<section id="pairs">
+<h1>What a win count hides</h1>
+<p class="lead" id="lead" aria-live="polite"></p>
+<p id="settings"></p>
+<noscript>Enable JavaScript to inspect the plots or open the <a href="results.md">results report</a>.</noscript>
+<div class="row controls">
+  <div id="condition" role="group" aria-label="Training conditions">
+    <button type="button" data-key="replication">Replication</button>
+    <button type="button" data-key="half">Half rate</button>
+    <button type="button" data-key="original">Original</button>
+    <button type="button" data-key="larger">Larger scale</button>
+  </div>
+  <div id="unit" role="group" aria-label="Comparison unit">
+    <button type="button" data-key="pair">Paired runs</button>
+    <button type="button" data-key="dataset">Dataset means</button>
+  </div>
+</div>
+<div class="row caption">
+  <strong>Test loss · Fixed scale − Glorot in nats</strong>
+  <div class="legend"><span class="fixed">Fixed scale lower</span><span class="glorot">Glorot lower</span></div>
+</div>
+<svg id="plot" tabindex="0" role="slider" aria-label="Ordered comparison by test loss difference in nats"
+     aria-valuemin="1" aria-describedby="hint"></svg>
+<div class="readout">
+  <div id="record">
+    <span id="identity"></span>
+    <span>Fixed <b class="num" id="fixed"></b></span>
+    <span>Glorot <b class="num" id="glorot"></b></span>
+    <span>Δ <b class="num" id="gap"></b></span>
+  </div>
+  <div class="arrows">
+    <button type="button" class="icon" id="prev" aria-label="Previous comparison">←</button>
+    <button type="button" class="icon" id="next" aria-label="Next comparison">→</button>
+  </div>
+</div>
+<p id="counterpart"></p>
+<table aria-label="Performance by initializer">
+  <thead><tr><th>Initializer</th><th>Wins</th><th>Mean win margin</th><th>Mean test loss</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><span class="fixed">Fixed scale</span></th><td id="fcount"></td><td id="fmargin"></td><td id="fmean"></td></tr>
+    <tr><th scope="row"><span class="glorot">Glorot</span></th><td id="gcount"></td><td id="gmargin"></td><td id="gmean"></td></tr>
+  </tbody>
+</table>
+<p id="finding"></p>
+<h2>How much does the dataset matter?</h2>
+<p class="method">The same training seeds recur within each experiment. Resampling whole datasets keeps those runs together. Each dot marks the mean difference, fixed scale minus Glorot, in nats. The whiskers show the middle 95% of the resampled means.</p>
+<div id="limits" role="group" aria-label="Select a condition to inspect its loss distribution">
+  <div class="band key"><span>Condition</span><div class="scale">−0.03<span>0</span>+0.12</div><span>95% interval</span></div>
+</div>
+<details>
+  <summary>How to read the figure</summary>
+  <p id="hint">Move across the plot or use the arrow keys to inspect a comparison. Home and End select the extremes. Switching the rate or scale within a grid follows the same dataset and training seed to its new rank. The marks run from the largest advantage for fixed scale to the largest advantage for Glorot. Their vertical extent shows the difference in test log loss, measured in nats per example. The scale stays fixed across conditions.</p>
+  <p>In the dataset view, each mark compares the two averages over all training seeds on one dataset. Every dataset has the same number of seeds within its experiment, so the overall mean stays the same. Counts and average winning margins can change.</p>
+  <p>For each interval, we resampled the datasets with replacement 50,000 times using seed 900. A range spanning zero is compatible with a mean advantage in either direction. These intervals condition on the chosen training seeds and this one synthetic task.</p>
+</details>
+<details>
+  <summary>What changed between runs?</summary>
+  <p>Each network learned the same two-moons classification task with one hidden layer of ten tanh units and a sigmoid output. We used 350 training points, 4,000 separately generated test points and 900 epochs of stochastic gradient descent with batches of 64. Standardization used training statistics only.</p>
+  <p>The paired models used identical standard Gaussian draws and batch orders. Fixed scale used the same standard deviation in both layers. Glorot set each layer’s standard deviation to √(2 / (fan-in + fan-out)). All biases started at zero.</p>
+  <p>The original experiment crossed 10 datasets with 30 training seeds. The replication used 30 new datasets and 10 new seeds. Both used a learning rate of 0.8 and fixed standard deviation of 0.01. Half rate repeated the replication at 0.4. Larger scale repeated the original at standard deviation 0.1. The underlying geometry stayed fixed across draws, with fresh noise and ordering.</p>
+</details>
+</section>
+<section id="sweep" hidden>
+<h1>Where do the rankings reverse?</h1>
+<p class="lead" id="tally" aria-live="polite"></p>
+<div id="method" role="group" aria-label="Initializer to compare against Glorot">
+  <button type="button" value="normal">Fixed scale</button>
+  <button type="button" value="he">He</button>
+  <button type="button" value="orthogonal">Orthogonal</button>
+  <span>against Glorot</span>
+</div>
+<p class="method" id="rule">Each cell shows wins out of 40, then mean test loss minus Glorot’s in nats. Underlined cells favor different methods by win count and mean loss. Select a cell to inspect it.</p>
+<div class="legend"><span class="fixed" id="alternative"></span><span class="glorot">Favors Glorot</span><small>Depth × activation</small></div>
+<div class="matrix-layout">
+  <table id="matrix" aria-label="Paired wins and mean differences by architecture and optimizer">
+    <thead><tr><th>Layers</th><th>SGD</th><th>Momentum</th><th>Adam</th></tr></thead>
+  </table>
+  <aside id="detail" aria-live="polite">
+    <h2 id="task"></h2>
+    <p class="config" id="config"></p>
+    <p id="outcome"></p>
+    <table aria-label="Mean loss and win count">
+      <thead><tr><th>Method</th><th>Wins</th><th>Loss</th></tr></thead>
+      <tbody>
+        <tr><th id="method-name" class="fixed"></th><td id="wins"></td><td id="loss"></td></tr>
+        <tr><th class="glorot">Glorot</th><td id="losses"></td><td id="reference"></td></tr>
+      </tbody>
+    </table>
+    <p class="range-note" id="spread"></p>
+  </aside>
+</div>
+<p class="method" style="margin-bottom:20px">Each comparison uses eight data seeds and five training seeds. Digits and Wine use overlapping splits of the same examples. All three fixed-scale reversals on Digits disappeared after changing how rare pixels were scaled. A different reversal appeared in the refit. See the <a href="results.md" style="text-decoration:underline">Digits sensitivity check</a> for the effect of extreme standardized pixel values.</p>
+<details>
+  <summary>What changed in the sweep?</summary>
+  <p>Only the hidden weights change within a pair. Both networks start with the same Glorot output weights. These models have one or three hidden layers with 16 units each. Fixed scale uses a standard deviation of 0.01. Orthogonal uses unit gain.</p>
+  <p>Two moons uses fresh synthetic samples. Digits predicts odd versus even digits. Wine distinguishes class 1 from the other classes. Training runs for 48 epochs on Digits and 128 on the other two tasks. Learning rates are fixed within each optimizer, with 0.1 for SGD, 0.01 for momentum and 0.003 for Adam.</p>
+  <p>A win means strictly lower test log loss. The mean difference subtracts Glorot’s loss from the selected method’s. A negative value favors the selected method. A reversal requires a strict preference on both measures in opposite directions. A tied count favors neither.</p>
+</details>
+</section>
+<footer class="row">
+  <span>Binary log loss · Nats</span>
+  <a href="results.md">Wider experiments ↗</a>
+</footer>
+</main>
+<script>
+"use strict";
+const runs = /*FIGURE_DATA*/;
+const contrasts = /*SWEEP_DATA*/;
+const byId = id => document.getElementById(id);
+const show = (id, text) => { byId(id).textContent = text; };
+const average = (items, field) => items.reduce((s, r) => s + r[field], 0) / items.length;
+const decimal = n => n.toFixed(5);
+const signed = n => (n < 0 ? "−" : n > 0 ? "+" : "") + decimal(Math.abs(n));
+const plot = byId("plot");
+const choices = byId("condition").querySelectorAll("button");
+let condition = "replication";
+let unit = "pair";
+let rows = [];
+let index = 0;
+let frame;
+let linked = new Map();
+let seed = null;
+const alternate = { replication: "half", half: "replication", original: "larger", larger: "original" };
+const pairKey = r => r.dataset + "/" + r.seed;
+
+
+function compare(dataset, seed, fixed, glorot) {
+  return { dataset, seed, fixed, glorot, gap: fixed - glorot };
+}
+
+function aggregate(pairs) {
+  const groups = new Map();
+  for (const pair of pairs) {
+    if (!groups.has(pair.dataset)) groups.set(pair.dataset, []);
+    groups.get(pair.dataset).push(pair);
+  }
+  return Array.from(groups, ([dataset, part]) =>
+    compare(dataset, null, average(part, "fixed"), average(part, "glorot"))
+  );
+}
+
+// The same horizontal scale covers the four dataset-level bootstrap intervals.
+function makeIntervals() {
+  for (const choice of choices) {
+    const key = choice.dataset.key;
+    const { rows: data, interval: [lo, hi] } = runs[key];
+    const mean = average(data.map(r => compare(...r)), "gap");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "band";
+    button.dataset.key = key;
+    const name = document.createElement("span");
+    name.textContent = choice.textContent;
+    const range = document.createElement("span");
+    range.className = "range";
+    range.style.setProperty("--lo", (lo + .03) / .15 * 100 + "%");
+    range.style.setProperty("--span", (hi - lo) / .15 * 100 + "%");
+    range.style.setProperty("--mean", (mean + .03) / .15 * 100 + "%");
+    range.append(document.createElement("i"), document.createElement("b"));
+    const values = document.createElement("span");
+    values.className = "num";
+    values.textContent = signed(lo) + " … " + signed(hi);
+    button.append(name, range, values);
+    button.setAttribute("aria-label", name.textContent + ", mean " + signed(mean) +
+      ", 95% interval " + signed(lo) + " to " + signed(hi) + " nats. Show plot.");
+    button.onclick = () => {
+      select(key, unit);
+      choice.focus({ preventScroll: true });
+      byId("condition").scrollIntoView({ block: "center" });
+    };
+    byId("limits").append(button);
+  }
+}
+
+function svg(parent, type, attributes) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", type);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  parent.append(node);
+  return node;
+}
+
+function draw() {
+  const width = plot.clientWidth, height = plot.clientHeight;
+  const left = 48, top = 12;
+  const pitch = (width - left - 3) / rows.length;
+  const y = v => top + (.20 - v) / .27 * (height - top - 23);
+  const x = i => left + (i + .5) * pitch;
+  frame = { x, y, left, pitch };
+  plot.replaceChildren();
+  plot.style.setProperty("--baseline", y(0) + "px");
+
+  const grid = svg(plot, "g", { "aria-hidden": "true" });
+  for (const tick of [-.05, 0, .05, .10, .15, .20]) {
+    const level = y(tick);
+    svg(grid, "line", { x1: left, x2: width, y1: level, y2: level, class: tick ? "axis" : "zero" });
+    const label = svg(grid, "text", { x: left - 9, y: level + 4, "text-anchor": "end" });
+    label.textContent = tick ? (tick > 0 ? "+" : "−") + Math.abs(tick).toFixed(2) : "0";
+  }
+  const labels = [[left, "start", "1"], [width - 1, "end", rows.length],
+    [(left + width) / 2, "middle", unit === "pair" ? "Ranked pairs" : "Ranked datasets"]];
+  for (const [pos, anchor, text] of labels) {
+    svg(grid, "text", { x: pos, y: height - 4, "text-anchor": anchor }).textContent = text;
+  }
+  const bars = svg(plot, "g", { id: "bars", "aria-hidden": "true" });
+  const stroke = Math.min(28, pitch * (unit === "pair" ? .86 : .7));
+  rows.forEach((r, i) => {
+    svg(bars, "line", {
+      x1: x(i), x2: x(i), y1: y(0), y2: y(r.gap),
+      stroke: r.gap < 0 ? "var(--fixed)" : "var(--glorot)", "stroke-width": stroke
+    });
+  });
+  const guides = svg(plot, "g", { "aria-hidden": "true" });
+  const mean = average(rows, "gap");
+  svg(guides, "line", {
+    x1: left, x2: width, y1: y(mean), y2: y(mean), stroke: "var(--ink)", "stroke-dasharray": "4 4"
+  });
+  svg(guides, "text", { x: left + 2, y: y(mean) - 5, class: "mean" }).textContent =
+    "Mean " + signed(mean);
+  const cursor = svg(plot, "g", { id: "marker", "aria-hidden": "true" });
+  svg(cursor, "line", { y1: top, y2: height - 24 });
+  svg(cursor, "circle", { r: 4 });
+  inspect(index);
+}
+
+function inspect(i) {
+  index = Math.max(0, Math.min(rows.length - 1, i));
+  const row = rows[index];
+  if (row.seed !== null) seed = row.seed;
+  const marker = byId("marker");
+  marker.setAttribute("transform", "translate(" + frame.x(index) + " 0)");
+  marker.lastChild.setAttribute("cy", frame.y(row.gap));
+  const who = "Dataset " + row.dataset + (row.seed == null ? "" : " · Seed " + row.seed);
+  show("identity", who);
+  show("fixed", decimal(row.fixed));
+  show("glorot", decimal(row.glorot));
+  show("gap", signed(row.gap));
+  const other = runs[alternate[condition]];
+  const changed = other.rate === runs[condition].rate ?
+    "fixed σ " + other.sd : "learning rate " + other.rate;
+  const alt = linked.get(pairKey(row));
+  const rank = "Rank " + (index + 1) + " of " + rows.length;
+  const same = unit === "pair" ? "pair" : "dataset";
+  show("counterpart", rank + " · Same " + same + " at " + changed + " · Δ " + signed(alt.gap));
+  plot.setAttribute("aria-valuenow", index + 1);
+  plot.setAttribute("aria-valuetext", (index + 1) + " of " + rows.length + ", " +
+    who + ", fixed " + decimal(row.fixed) + ", Glorot " + decimal(row.glorot) +
+    ", difference " + signed(row.gap) + " nats");
+  byId("prev").disabled = index === 0;
+  byId("next").disabled = index === rows.length - 1;
+}
+
+function select(key, level) {
+  const previous = rows[index];
+  condition = key;
+  unit = level;
+  const run = runs[key];
+  const pairs = run.rows.map(r => compare(...r));
+  const sets = aggregate(pairs);
+  rows = (level === "pair" ? pairs : sets).sort((a, b) => a.gap - b.gap);
+  const other = runs[alternate[key]].rows.map(r => compare(...r));
+  const matches = level === "pair" ? other : aggregate(other);
+  linked = new Map(matches.map(r => [pairKey(r), r]));
+  // Match on identity, never rank, when changing rate, weight scale or unit.
+  index = previous ? rows.findIndex(r => r.dataset === previous.dataset &&
+    (r.seed === null || r.seed === seed)) : -1;
+  if (previous && index === -1) index = rows.findIndex(r => r.dataset === previous.dataset);
+  if (index === -1) index = Math.floor((rows.length - 1) / 2);
+
+  for (const button of document.querySelectorAll("[data-key]")) {
+    const target = button.parentElement.id === "unit" ? unit : condition;
+    button.setAttribute("aria-pressed", button.dataset.key === target);
+    button.classList.toggle("active", button.dataset.key === target);
+  }
+  const f = rows.filter(r => r.gap < 0);
+  const g = rows.filter(r => r.gap > 0);
+  const margin = list => list.length ? decimal(Math.abs(average(list, "gap"))) : "—";
+  show("fcount", f.length);
+  show("gcount", g.length);
+  show("fmargin", margin(f));
+  show("gmargin", margin(g));
+  show("fmean", decimal(average(rows, "fixed")));
+  show("gmean", decimal(average(rows, "glorot")));
+
+  const name = level === "pair" ? "paired runs" : "datasets";
+  const lead = "A fixed weight scale gave lower test log loss in " + f.length +
+    " of " + rows.length + " " + name + ". ";
+  const ratio = Math.abs(average(g, "gap") / average(f, "gap"));
+  const ending = "Glorot’s winning margins averaged " + ratio.toFixed(1) + " times those of fixed scale.";
+  show("lead", lead + ending);
+  const mean = average(rows, "gap");
+  const [lo, hi] = run.interval;
+  const crosses = lo <= 0 && hi >= 0;
+  const schedule = "Learning rate " + run.rate + " · Fixed σ " + run.sd +
+    " · " + sets.length + " datasets × " + pairs.length / sets.length + " seeds";
+  show("settings", schedule);
+  const winner = mean > 0 ? "Glorot" : "Fixed scale";
+  const sign = mean > 0 ? "above" : "below";
+  show("finding", winner + " had the lower mean test loss by " + decimal(Math.abs(mean)) + " nats. " +
+    (crosses ? "The 95% interval for the difference includes zero, so the mean advantage is uncertain." :
+      "The 95% interval for the difference stays " + sign + " zero for these training seeds.") +
+    (key === "replication" ? " Halving the learning rate changed which initializer won more often." : ""));
+  plot.setAttribute("aria-valuemax", rows.length);
+  draw();
+}
+
+byId("theme").onclick = () => {
+  const root = document.documentElement;
+  const mode = root.style.colorScheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  root.style.colorScheme = mode === "dark" ? "light" : "dark";
+};
+for (const choice of choices) choice.onclick = () => select(choice.dataset.key, unit);
+for (const choice of byId("unit").querySelectorAll("button")) {
+  choice.onclick = () => select(condition, choice.dataset.key);
+}
+byId("prev").onclick = () => inspect(index - 1);
+byId("next").onclick = () => inspect(index + 1);
+plot.onkeydown = event => {
+  const target = {
+    ArrowRight: index + 1, ArrowUp: index + 1, ArrowLeft: index - 1, ArrowDown: index - 1,
+    Home: 0, End: rows.length - 1, PageUp: index + 10, PageDown: index - 10
+  }[event.key];
+  if (typeof target !== "number") return;
+  event.preventDefault();
+  inspect(target);
+};
+function point(event) {
+  const pixel = event.clientX - plot.getBoundingClientRect().left - frame.left;
+  inspect(Math.floor(pixel / frame.pitch));
+}
+plot.onpointerdown = event => {
+  plot.focus({ preventScroll: true });
+  plot.setPointerCapture(event.pointerId);
+  point(event);
+};
+plot.onpointermove = point;
+makeIntervals();
+select("replication", "pair");
+new ResizeObserver(() => { if (!byId("pairs").hidden) draw(); }).observe(plot);
+
+// The sweep changes only hidden weights, unlike the two-moons reproduction.
+const tasks = { moons: "Two moons", digits: "Digits", wine: "Wine" };
+const methods = { normal: "Fixed scale", he: "He", orthogonal: "Orthogonal" };
+const updates = { sgd: "SGD", momentum: "Momentum", adam: "Adam" };
+const matrix = byId("matrix");
+let selectedCell;
+const taskLabel = r => tasks[r.task] + " · " + r.depth + " × " +
+  (r.activation === "relu" ? "ReLU" : "tanh") + " · " + updates[r.optimizer];
+
+function precision(n, compact = false) {
+  const magnitude = Math.abs(n);
+  if (magnitude === 0) return "0";
+  const sign = n < 0 ? "−" : "+";
+  if (magnitude < (compact ? .0001 : .00001)) {
+    return sign + magnitude.toExponential(compact ? 0 : 2).replace("-", "−");
+  }
+  return sign + (compact ? magnitude.toFixed(4).slice(1) : decimal(magnitude));
+}
+
+function focusCell(row, button) {
+  selectedCell = row;
+  for (const item of matrix.querySelectorAll("button")) {
+    item.setAttribute("aria-pressed", item === button);
+    item.tabIndex = item === button ? 0 : -1;
+  }
+  const name = methods[row.method];
+  show("task", tasks[row.task]);
+  show("config", taskLabel(row).split(" · ").slice(1).join(" · "));
+  const front = row.wins === row.losses ? "The win count is tied" :
+    (row.wins > row.losses ? name : "Glorot") + " won more pairs";
+  const lower = row.mean_gap < 0 ? name : "Glorot";
+  const result = row.mean_gap === 0 ? "Mean losses tied." :
+    lower + " had lower mean loss.";
+  const aligned = row.wins !== row.losses && row.mean_gap !== 0 && !row.reversal;
+  const detail = aligned ? front + " and had lower mean loss." : front + ". " + result;
+  show("outcome", detail + " Δ " + precision(row.mean_gap) + " nats.");
+  show("method-name", name);
+  show("wins", row.wins);
+  show("losses", row.losses);
+  show("loss", decimal(row.mean_test_loss));
+  show("reference", decimal(row.mean_glorot_loss));
+  show("spread", "Across eight data seeds, mean gaps ranged from " +
+    precision(row.split_min) + " to " + precision(row.split_max) + " nats.");
+}
+
+function matrixButton(row) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.classList.toggle("flip", row.reversal);
+  const count = document.createElement("span");
+  count.textContent = row.wins;
+  const delta = document.createElement("span");
+  delta.textContent = precision(row.mean_gap, true);
+  const color = n => n < 0 ? "fixed" : n > 0 ? "glorot" : "";
+  count.className = color(row.losses - row.wins);
+  delta.className = color(row.mean_gap);
+  button.append(count, delta);
+  button.setAttribute("aria-label", taskLabel(row) + ", " + row.wins + " wins, " +
+    row.ties + " ties, mean gap " + precision(row.mean_gap) + " nats" +
+    (row.reversal ? ", rankings reverse" : ""));
+  button.onclick = () => focusCell(row, button);
+  button.onkeydown = event => {
+    const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[event.key];
+    if (!offset) return;
+    event.preventDefault();
+    const cells = Array.from(matrix.querySelectorAll("button"));
+    const neighbor = cells[cells.indexOf(button) + offset];
+    if (neighbor) {
+      neighbor.focus();
+      neighbor.click();
+    }
+  };
+  return button;
+}
+
+function setMethod(method) {
+  for (const b of byId("method").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", b.value === method);
+  }
+  const cells = contrasts.filter(r => r.method === method);
+  const flipped = cells.filter(r => r.reversal);
+  const moreWins = flipped.filter(r => r.wins > r.losses).length;
+  const text = flipped.length + " of " + cells.length + " conditions reversed the ranking. ";
+  const direction = moreWins && moreWins < flipped.length ?
+    "In " + moreWins + ", " + methods[method] + " won more pairs and Glorot had lower mean loss. The other " + (flipped.length - moreWins) + " favored Glorot on wins and " + methods[method] + " on mean loss." :
+    "In each reversal, " + (moreWins ? methods[method] : "Glorot") +
+      " won more pairs but had higher mean loss.";
+  show("tally", text + (flipped.length ? direction : ""));
+  show("alternative", "Favors " + (method === "he" ? "He" : methods[method].toLowerCase()));
+  // Retain the architecture and optimizer when changing the comparison method.
+  const active = cells.find(row => selectedCell && taskLabel(row) === taskLabel(selectedCell))
+    || flipped[0] || cells[0];
+  while (matrix.tBodies.length) matrix.tBodies[0].remove();
+  let chosen;
+  for (const [key, task] of Object.entries(tasks)) {
+    const group = matrix.createTBody();
+    const label = document.createElement("th");
+    label.colSpan = 4;
+    label.scope = "rowgroup";
+    label.className = "task";
+    label.textContent = task;
+    group.insertRow().append(label);
+    for (const activation of ["tanh", "relu"]) {
+      for (const depth of [1, 3]) {
+        const line = group.insertRow();
+        const heading = document.createElement("th");
+        heading.scope = "row";
+        heading.textContent = depth + " × " + (activation === "relu" ? "ReLU" : "tanh");
+        line.append(heading);
+        for (const update of Object.keys(updates)) {
+          const r = cells.find(x => x.task === key && x.activation === activation &&
+            x.depth === depth && x.optimizer === update);
+          const b = matrixButton(r);
+          line.insertCell().append(b);
+          if (active === r) chosen = b;
+        }
+      }
+    }
+  }
+  focusCell(active, chosen);
+}
+for (const b of byId("method").querySelectorAll("button")) b.onclick = () => setMethod(b.value);
+function displaySweep(sweep) {
+  byId("show-pairs").setAttribute("aria-pressed", !sweep);
+  byId("show-sweep").setAttribute("aria-pressed", sweep);
+  byId("pairs").hidden = sweep;
+  byId("sweep").hidden = !sweep;
+  byId("download").href = sweep ? "../results/contrasts.csv" : "../results/replication.csv";
+  if (sweep && !selectedCell) setMethod("normal");
+  if (!sweep) draw();
+}
+byId("show-pairs").onclick = () => displaySweep(false);
+byId("show-sweep").onclick = () => displaySweep(true);
+</script>
+</body>
+</html>
