@@ -4,9 +4,14 @@
 
 On two noisy interleaving moons, a fixed weight scale beat Glorot more often. Its wins averaged 0.01257 nats. Glorot’s fewer wins averaged 0.05081 nats. Those larger margins gave Glorot the lower observed mean. Halving the learning rate changed which initializer won more often.
 
-![Fixed scale had lower test loss in 192 of 300 pairs at a learning rate of 0.8 and 106 at 0.4. Glorot had the lower mean loss at both rates.](figures/paired-loss.svg)
+<p>
+  <picture>
+    <source media="(max-width: 560px)" srcset="figures/paired-loss-mobile.svg">
+    <img src="figures/paired-loss.svg" alt="Fixed scale had lower test loss in 192 of 300 pairs at a learning rate of 0.8 and 106 at 0.4. Glorot had the lower mean loss at both rates.">
+  </picture>
+</p>
 
-Each mark represents two fits on the same training and test points, with the same random draws and minibatch order. Each panel ranks its pairs separately. The dashed line shows the mean difference. Negative values favor fixed scale.
+Each panel ranks 300 pairs by test log loss difference. Both fits in a pair use the same data, random draws and minibatch order. Width shows how often each initializer won, and height shows by how much. Negative values favor fixed scale. The dashed line marks the mean.
 
 [Interactive explorer](docs/index.html) · [Results and sensitivity](docs/results.md) · [Study design](docs/protocol.md) · [Trial data](docs/verification.md#measurements)
 

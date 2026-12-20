@@ -3,11 +3,12 @@
 import argparse
 import csv
 import math
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import fmean
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "figures/paired-loss.svg"
+FIGURES = ROOT / "figures"
 RATES = (0.8, 0.4)
 
 STYLE = """
@@ -37,11 +38,68 @@ text { font: 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue
   .mean { stroke: #f1f1ec }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .trace { animation: trace 1.4s cubic-bezier(.18,.6,.25,1) both }
-  .later { animation-delay: .18s }
-  @keyframes trace { from { stroke-dashoffset: 36 } to { stroke-dashoffset: 0 } }
+  .sweep {
+    stroke-dasharray: var(--reach, 600);
+    animation: reveal 1.08s cubic-bezier(.32,.1,.25,1) .12s both;
+  }
+  .average { animation: reveal .8s cubic-bezier(.2,.55,.32,1) .96s both }
+  @keyframes reveal { from { stroke-dashoffset: var(--reach, 600) } to { stroke-dashoffset: 0 } }
 }
 """
+
+PHONE_STYLE = """
+text { font-size: 30px }
+.title { font-size: 36px }
+.rate { font-size: 32px }
+.estimate { font-size: 30px }
+.tick { font-size: 28px }
+.count { font-size: 30px; letter-spacing: -.5px }
+.count tspan { font-weight: 650 }
+.grid, .zero { stroke-width: 1.6 }
+.span { stroke-width: 3 }
+.mean { stroke-width: 2.2; stroke-dasharray: 6 6 }
+"""
+
+
+@dataclass(frozen=True)
+class Layout:
+    filename: str
+    width: int
+    height: int
+    left: int
+    tops: tuple[int, int]
+    baseline: int
+    scale: int
+    span: int
+    counts: int
+    mobile: bool = False
+
+
+# Both figures use two horizontal units per pair. The phone has more space for
+# tick labels and a taller plot so the mean at 0.8 stays distinct from zero.
+DESKTOP = Layout(
+    "paired-loss.svg",
+    width=666,
+    height=566,
+    left=62,
+    tops=(75, 338),
+    baseline=145,
+    scale=600,
+    span=192,
+    counts=216,
+)
+PHONE = Layout(
+    "paired-loss-mobile.svg",
+    width=708,
+    height=832,
+    left=100,
+    tops=(154, 522),
+    baseline=190,
+    scale=750,
+    span=255,
+    counts=295,
+    mobile=True,
+)
 
 
 def load_gaps(path: Path) -> dict[float, list[float]]:
@@ -71,86 +129,115 @@ def load_gaps(path: Path) -> dict[float, list[float]]:
     return {rate: sorted(values) for rate, values in gaps.items()}
 
 
-def panel(rate: float, gaps: list[float], top: int) -> str:
-    # Two horizontal units per observation and 600 vertical units per nat, at both rates.
+def reveal(name: str, start: int | None = None) -> str:
+    """Change contrast only. The faint layer keeps every rank visible from frame one."""
+    if start is None:
+        d, attrs = "M0 140H600", 'class="sweep average"'
+    else:
+        # Reset the dash at the split so both directions advance at the same speed.
+        d = f"M{start} 140H0 M{start} 140H600"
+        attrs = f'class="sweep" style="--reach: {max(start, 600 - start)}"'
+    return f"""<mask id="{name}" maskUnits="userSpaceOnUse" x="-4" y="0" width="608" height="280">
+<rect x="-4" width="608" height="280" fill="white" opacity=".36"/>
+<path {attrs} d="{d}" stroke="white" stroke-width="280" fill="none"/>
+</mask>"""
+
+
+def panel(layout: Layout, index: int, gaps: list[float]) -> str:
     def y(value: float) -> str:
-        return f"{145 - 600 * value:.2f}"
+        return f"{layout.baseline - layout.scale * value:.2f}"
 
     avg = fmean(gaps)
     pivot = sum(x < 0 for x in gaps)
+    phone = layout.mobile
+    key_x, key_y, radius = (332, -10, 5) if phone else (425, -6, 3)
+    mask = f"wins-{index}"
     lines = [
-        f'<g transform="translate(0 {top})">',
-        f'<text class="rate" x="62">Learning rate {rate}</text>',
-        '<path class="mean" d="M487 -6h43"/><circle class="mark" cx="487" cy="-6" r="3"/>',
-        f'<text class="estimate" x="662" text-anchor="end">Mean {avg:+.4f}</text>',
+        f'<g transform="translate({layout.left} {layout.tops[index]})">',
+        f'<text class="rate">Learning rate {RATES[index]}</text>',
+        f'<path class="mean" d="M{key_x} {key_y}h43"/>',
+        f'<circle class="mark" cx="{key_x}" cy="{key_y}" r="{radius}"/>',
+        f'<text class="estimate" x="600" text-anchor="end">Mean {avg:+.4f}</text>',
     ]
     for tick in (0.2, 0.1, 0, -0.05):
         label = f"{tick:+.2f}".replace("-", "−") if tick else "0"
         kind = "grid" if tick else "zero"
         lines.append(
-            f'<text class="tick" x="51" y="{y(tick)}" dy="5" text-anchor="end">'
-            f'{label}</text><path class="{kind}" d="M62 {y(tick)}h600"/>'
+            f'<text class="tick" x="{-14 if phone else -11}" y="{y(tick)}" '
+            f'dy=".34em" text-anchor="end">{label}</text>'
+            f'<path class="{kind}" d="M0 {y(tick)}h600"/>'
         )
+
+    lines.extend([reveal(mask, 2 * pivot), f'<g mask="url(#{mask})">'])
+    labels = []
     for start, end, name, css in (
-        (0, pivot, "fixed scale", "fixed"),
-        (pivot, 300, "Glorot", "glorot"),
+        (0, pivot, "Fixed scale" if phone else "fixed scale", "fixed"),
+        (pivot, len(gaps), "Glorot", "glorot"),
     ):
         # A single stepped path keeps adjacent bars seamless at phone widths.
         steps = "".join(f"V{y(value)}h2" for value in gaps[start:end])
-        bars = f"M{62 + 2 * start} 145{steps}V145Z"
+        bars = f"M{2 * start} {layout.baseline}{steps}V{layout.baseline}Z"
         count = end - start
-        lines.extend(
-            [
-                f'<g class="{css}">',
-                f'<path class="bars" d="{bars}"/>',
-                f'<path class="span" d="M{64 + 2 * start} 192h{2 * count - 4}"/>',
-                (
-                    f'<text class="count" x="{62 + start + end}" y="216" text-anchor="middle">'
-                    f"{count} wins for {name}</text></g>"
-                ),
-            ]
+        lines.append(
+            f'<g class="{css}"><path class="bars" d="{bars}"/>'
+            f'<path class="span" d="M{2 * start + 2} {layout.span}h{2 * count - 4}"/></g>'
         )
-    delay = " later" if rate == RATES[1] else ""
+        label = f'{name} <tspan dx="3">{count}</tspan>' if phone else f"{count} wins for {name}"
+        labels.append(
+            f'<text class="count {css}" x="{start + end}" y="{layout.counts}" '
+            f'text-anchor="middle">{label}</text>'
+        )
+    lines.extend(["</g>", *labels])
     lines.append(
-        f'<path class="mean trace{delay}" d="M62 {y(avg)}h600"/>'
-        f'<circle class="mark" cx="62" cy="{y(avg)}" r="3"/></g>'
+        f'<path class="mean" mask="url(#average)" d="M0 {y(avg)}h600"/>'
+        f'<circle class="mark" cx="0" cy="{y(avg)}" r="{radius}"/></g>'
     )
     return "\n".join(lines)
 
 
-def build() -> str:
-    data = load_gaps(ROOT / "results/replication.csv")
+def build(layout: Layout, data: dict[float, list[float]]) -> str:
     desc = " ".join(
         f"At rate {r}, fixed scale has lower loss in {sum(v < 0 for v in gaps)} of 300 pairs. "
         f"The mean difference is {fmean(gaps):+.4f} nats."
         for r, gaps in data.items()
     )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="666" height="610"
-    viewBox="0 0 666 610" role="img" aria-labelledby="title desc">
+    if layout.mobile:
+        heading = """<text class="title" x="6" y="35">Paired test log loss differences</text>
+<text x="6" y="80">Fixed scale − Glorot, in nats</text>
+<path class="grid" d="M6 102H700"/>"""
+    else:
+        heading = """<text class="title" x="4" y="23">Paired test log loss differences</text>
+<text x="662" y="23" text-anchor="end">Fixed scale − Glorot, in nats</text>
+<path class="grid" d="M4 38H662"/>"""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{layout.width}" height="{layout.height}"
+    viewBox="0 0 {layout.width} {layout.height}" role="img" aria-labelledby="title desc">
 <title id="title">Two moons. Test log loss for fixed standard deviation 0.01 minus Glorot</title>
 <desc id="desc">Pairs are ranked separately at each learning rate. {desc}</desc>
-<style>{STYLE}</style>
-<text class="title" x="4" y="23">Paired test log loss differences</text>
-<text x="662" y="23" text-anchor="end">Fixed scale − Glorot, in nats</text>
-<path class="grid" d="M4 38H662"/>
-{panel(0.8, data[0.8], 75)}
-{panel(0.4, data[0.4], 338)}
-<text x="4" y="598">Each panel ranks 300 pairs. Width shows wins and height shows the margin.</text>
+<style>{STYLE}{PHONE_STYLE if layout.mobile else ""}</style>
+{heading}
+{reveal("average")}
+{panel(layout, 0, data[RATES[0]])}
+{panel(layout, 1, data[RATES[1]])}
 </svg>
 """
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if the saved plot is stale")
+    parser.add_argument("--check", action="store_true", help="Fail if a saved plot is stale")
     args = parser.parse_args()
-    svg = build().encode("utf-8")
-    if args.check:
-        if not OUTPUT.is_file() or OUTPUT.read_bytes() != svg:
-            raise SystemExit("Regenerate figures/paired-loss.svg with python scripts/figure.py")
-    else:
-        OUTPUT.parent.mkdir(exist_ok=True)
-        OUTPUT.write_bytes(svg)
+    data = load_gaps(ROOT / "results/replication.csv")
+    for layout in (DESKTOP, PHONE):
+        path = FIGURES / layout.filename
+        svg = build(layout, data).encode("utf-8")
+        if args.check:
+            if not path.is_file() or path.read_bytes() != svg:
+                raise SystemExit(
+                    f"Regenerate {path.relative_to(ROOT)} with python scripts/figure.py"
+                )
+        else:
+            FIGURES.mkdir(exist_ok=True)
+            path.write_bytes(svg)
 
 
 if __name__ == "__main__":

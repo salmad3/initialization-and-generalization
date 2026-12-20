@@ -4,10 +4,21 @@ import csv
 import json
 import re
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class ReadmeImages(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.images = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("source", "img"):
+            self.images.append(dict(attrs))
 
 
 class ArtifactTests(unittest.TestCase):
@@ -22,20 +33,53 @@ class ArtifactTests(unittest.TestCase):
         self.assertNotIn("/*FIGURE_DATA*/", page)
         self.assertNotIn("/*SWEEP_DATA*/", page)
 
-    def test_readme_and_figure_match_results(self):
+    def test_readme_matches_results(self):
         summary = json.loads((ROOT / "results/summary.json").read_text())
         main = summary["replication/0.8/normal"]
         readme = (ROOT / "README.md").read_text()
         for value in main["mean_loss"]:
             self.assertIn(f"{value:.5f}", readme)
         self.assertIn(f"{main['wins']} of 300", readme)
-        root = ElementTree.parse(ROOT / "figures/paired-loss.svg")
-        text = " ".join(root.getroot().itertext())
-        for rate in ("0.4", "0.8"):
-            r = summary[f"replication/{rate}/normal"]
-            self.assertIn(f"{r['wins']} wins for fixed scale", text)
-            self.assertIn(f"{r['losses']} wins for Glorot", text)
-            self.assertIn(f"Mean {r['mean_gap']:+.4f}", text)
+
+    def test_responsive_picture(self):
+        parser = ReadmeImages()
+        parser.feed((ROOT / "README.md").read_text())
+        phone, fallback = parser.images
+        self.assertEqual(phone["media"], "(max-width: 560px)")
+        self.assertEqual(phone["srcset"], "figures/paired-loss-mobile.svg")
+        self.assertEqual(fallback["src"], "figures/paired-loss.svg")
+        self.assertTrue(fallback["alt"].strip())
+
+    def test_ranked_losses_and_means_in_both_layouts(self):
+        summary = json.loads((ROOT / "results/summary.json").read_text())
+        for filename in ("paired-loss.svg", "paired-loss-mobile.svg"):
+            root = ElementTree.parse(ROOT / "figures" / filename).getroot()
+            panels = root.findall("{*}g")
+            self.assertEqual(len(panels), 2)
+            for rate, panel in zip(("0.8", "0.4"), panels, strict=True):
+                with self.subTest(filename=filename, rate=rate):
+                    row = summary[f"replication/{rate}/normal"]
+                    n, m = row["wins"], row["losses"]
+                    texts = ["".join(t.itertext()) for t in panel.findall("{*}text")]
+                    self.assertIn(f"Learning rate {rate}", texts)
+                    self.assertIn(f"Mean {row['mean_gap']:+.4f}", texts)
+                    if "mobile" in filename:
+                        self.assertIn(f"Fixed scale {n}", texts)
+                        self.assertIn(f"Glorot {m}", texts)
+                    else:
+                        self.assertIn(f"{n} wins for fixed scale", texts)
+                        self.assertIn(f"{m} wins for Glorot", texts)
+                    paths = panel.findall(".//{*}path[@class='bars']")
+                    self.assertEqual([p.get("d").count("h2") for p in paths], [n, m])
+
+                    # Check the actual mean line against the scale drawn in this panel.
+                    ticks = {
+                        t.text: float(t.get("y")) for t in panel.findall("{*}text[@class='tick']")
+                    }
+                    scale = (ticks["0"] - ticks["+0.20"]) / 0.20
+                    expected = ticks["0"] - row["mean_gap"] * scale
+                    line = panel.find("{*}path[@mask='url(#average)']")
+                    self.assertEqual(line.get("d"), f"M0 {expected:.2f}h600")
 
     def test_digit_reversals_change_under_rescaling(self):
         with (ROOT / "results/digit_probes.csv").open() as f:

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="832"
+    viewBox="0 0 708 832" role="img" aria-labelledby="title desc">
+<title id="title">Two moons. Test log loss for fixed standard deviation 0.01 minus Glorot</title>
+<desc id="desc">Pairs are ranked separately at each learning rate. At rate 0.8, fixed scale has lower loss in 192 of 300 pairs. The mean difference is +0.0103 nats. At rate 0.4, fixed scale has lower loss in 106 of 300 pairs. The mean difference is +0.0760 nats.</desc>
+<style>
+text { font: 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+       font-variant-numeric: tabular-nums; fill: #54606a }
+.title, .rate, .estimate { fill: #1a2024; font-weight: 600; letter-spacing: -.3px }
+.title { font-size: 21px }
+.rate { font-size: 19px }
+.estimate { font-size: 17px }
+.tick { font-size: 14px }
+.count { fill: currentColor; font-weight: 500 }
+.grid { stroke: #d5dbe0 }
+.zero { stroke: #88939e }
+.fixed { color: #056993 }
+.glorot { color: #af440e }
+.bars { fill: currentColor; opacity: .79 }
+.span { stroke: currentColor; stroke-width: 1.5 }
+.mean { stroke: #1a2024; stroke-width: 1.3; stroke-dasharray: 4 5 }
+.mark { fill: #1a2024 }
+@media (prefers-color-scheme: dark) {
+  text { fill: #afb8c1 }
+  .title, .rate, .estimate, .mark { fill: #f1f1ec }
+  .grid { stroke: #333d49 }
+  .zero { stroke: #758190 }
+  .fixed { color: #7dcbf4 }
+  .glorot { color: #ff9e67 }
+  .mean { stroke: #f1f1ec }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sweep {
+    stroke-dasharray: var(--reach, 600);
+    animation: reveal 1.08s cubic-bezier(.32,.1,.25,1) .12s both;
+  }
+  .average { animation: reveal .8s cubic-bezier(.2,.55,.32,1) .96s both }
+  @keyframes reveal { from { stroke-dashoffset: var(--reach, 600) } to { stroke-dashoffset: 0 } }
+}
+
+text { font-size: 30px }
+.title { font-size: 36px }
+.rate { font-size: 32px }
+.estimate { font-size: 30px }
+.tick { font-size: 28px }
+.count { font-size: 30px; letter-spacing: -.5px }
+.count tspan { font-weight: 650 }
+.grid, .zero { stroke-width: 1.6 }
+.span { stroke-width: 3 }
+.mean { stroke-width: 2.2; stroke-dasharray: 6 6 }
+</style>
+<text class="title" x="6" y="35">Paired test log loss differences</text>
+<text x="6" y="80">Fixed scale − Glorot, in nats</text>
+<path class="grid" d="M6 102H700"/>
+<mask id="average" maskUnits="userSpaceOnUse" x="-4" y="0" width="608" height="280">
+<rect x="-4" width="608" height="280" fill="white" opacity=".36"/>
+<path class="sweep average" d="M0 140H600" stroke="white" stroke-width="280" fill="none"/>
+</mask>
+<g transform="translate(100 154)">
+<text class="rate">Learning rate 0.8</text>
+<path class="mean" d="M332 -10h43"/>
+<circle class="mark" cx="332" cy="-10" r="5"/>
+<text class="estimate" x="600" text-anchor="end">Mean +0.0103</text>
+<text class="tick" x="-14" y="40.00" dy=".34em" text-anchor="end">+0.20</text><path class="grid" d="M0 40.00h600"/>
+<text class="tick" x="-14" y="115.00" dy=".34em" text-anchor="end">+0.10</text><path class="grid" d="M0 115.00h600"/>
+<text class="tick" x="-14" y="190.00" dy=".34em" text-anchor="end">0</text><path class="zero" d="M0 190.00h600"/>
+<text class="tick" x="-14" y="227.50" dy=".34em" text-anchor="end">−0.05</text><path class="grid" d="M0 227.50h600"/>
+<mask id="wins-0" maskUnits="userSpaceOnUse" x="-4" y="0" width="608" height="280">
+<rect x="-4" width="608" height="280" fill="white" opacity=".36"/>
+<path class="sweep" style="--reach: 384" d="M384 140H0 M384 140H600" stroke="white" stroke-width="280" fill="none"/>
+</mask>
+<g mask="url(#wins-0)">
+<g class="fixed"><path class="bars" d="M0 190V236.46h2V231.97h2V227.72h2V221.35h2V219.13h2V217.51h2V217.34h2V215.90h2V215.47h2V215.23h2V214.93h2V214.61h2V214.35h2V213.07h2V212.12h2V211.76h2V211.48h2V211.06h2V210.17h2V209.79h2V209.79h2V209.57h2V209.43h2V209.08h2V209.06h2V208.97h2V208.95h2V208.61h2V208.48h2V208.44h2V208.36h2V208.28h2V208.26h2V208.15h2V208.13h2V207.49h2V207.27h2V207.08h2V206.85h2V206.81h2V206.79h2V206.60h2V206.48h2V206.34h2V205.88h2V205.74h2V205.18h2V204.99h2V204.36h2V204.22h2V203.94h2V203.36h2V203.19h2V203.02h2V202.86h2V202.85h2V202.47h2V201.78h2V201.75h2V201.58h2V200.82h2V200.82h2V200.38h2V200.37h2V200.26h2V200.15h2V200.14h2V200.11h2V199.80h2V199.61h2V199.54h2V199.36h2V199.34h2V199.08h2V198.97h2V198.93h2V198.82h2V198.80h2V198.47h2V198.37h2V198.19h2V198.18h2V198.07h2V197.72h2V197.64h2V197.63h2V197.57h2V197.56h2V197.53h2V197.43h2V197.19h2V197.12h2V197.07h2V197.01h2V196.99h2V196.63h2V196.54h2V196.52h2V196.46h2V196.33h2V196.18h2V196.18h2V196.12h2V196.11h2V196.09h2V196.07h2V196.05h2V196.01h2V195.89h2V195.86h2V195.85h2V195.76h2V195.50h2V195.47h2V195.35h2V195.34h2V195.32h2V195.23h2V195.11h2V195.07h2V194.98h2V194.98h2V194.90h2V194.73h2V194.59h2V194.31h2V194.31h2V194.07h2V194.04h2V193.96h2V193.85h2V193.84h2V193.81h2V193.79h2V193.78h2V193.76h2V193.65h2V193.56h2V193.53h2V193.49h2V193.45h2V193.45h2V193.44h2V193.43h2V193.43h2V193.18h2V192.84h2V192.82h2V192.78h2V192.78h2V192.71h2V192.68h2V192.63h2V192.61h2V192.53h2V192.51h2V192.46h2V192.38h2V192.32h2V192.26h2V192.25h2V191.95h2V191.78h2V191.59h2V191.39h2V191.37h2V191.37h2V191.21h2V191.18h2V191.14h2V191.11h2V191.05h2V190.94h2V190.91h2V190.90h2V190.72h2V190.69h2V190.59h2V190.59h2V190.55h2V190.45h2V190.43h2V190.42h2V190.38h2V190.36h2V190.35h2V190.35h2V190.29h2V190.23h2V190.16h2V190.13h2V190.10h2V190Z"/><path class="span" d="M2 255h380"/></g>
+<g class="glorot"><path class="bars" d="M384 190V189.95h2V189.94h2V189.87h2V189.83h2V189.82h2V189.74h2V189.74h2V189.73h2V189.70h2V189.52h2V189.41h2V189.40h2V189.34h2V189.26h2V189.23h2V189.18h2V189.06h2V188.96h2V188.86h2V188.85h2V188.78h2V188.71h2V188.66h2V188.58h2V188.53h2V188.44h2V188.44h2V188.33h2V188.30h2V188.29h2V188.18h2V188.10h2V188.06h2V188.05h2V188.04h2V188.02h2V187.96h2V187.95h2V187.82h2V187.74h2V187.35h2V187.28h2V187.24h2V187.16h2V187.12h2V186.74h2V186.71h2V186.61h2V186.58h2V186.56h2V186.32h2V186.30h2V185.62h2V185.55h2V185.50h2V185.23h2V185.03h2V184.51h2V184.37h2V184.22h2V184.17h2V184.04h2V183.68h2V183.60h2V182.14h2V181.93h2V181.81h2V181.58h2V181.44h2V181.20h2V180.35h2V178.83h2V177.90h2V139.14h2V112.19h2V106.49h2V94.52h2V93.30h2V92.88h2V92.11h2V89.45h2V88.65h2V86.90h2V82.80h2V80.09h2V79.69h2V78.44h2V77.05h2V76.86h2V76.19h2V75.94h2V75.44h2V73.77h2V73.62h2V73.35h2V73.21h2V73.02h2V70.58h2V70.54h2V69.84h2V69.45h2V68.43h2V67.25h2V64.37h2V63.12h2V60.04h2V50.49h2V45.79h2V190Z"/><path class="span" d="M386 255h212"/></g>
+</g>
+<text class="count fixed" x="192" y="295" text-anchor="middle">Fixed scale <tspan dx="3">192</tspan></text>
+<text class="count glorot" x="492" y="295" text-anchor="middle">Glorot <tspan dx="3">108</tspan></text>
+<path class="mean" mask="url(#average)" d="M0 182.31h600"/><circle class="mark" cx="0" cy="182.31" r="5"/></g>
+<g transform="translate(100 522)">
+<text class="rate">Learning rate 0.4</text>
+<path class="mean" d="M332 -10h43"/>
+<circle class="mark" cx="332" cy="-10" r="5"/>
+<text class="estimate" x="600" text-anchor="end">Mean +0.0760</text>
+<text class="tick" x="-14" y="40.00" dy=".34em" text-anchor="end">+0.20</text><path class="grid" d="M0 40.00h600"/>
+<text class="tick" x="-14" y="115.00" dy=".34em" text-anchor="end">+0.10</text><path class="grid" d="M0 115.00h600"/>
+<text class="tick" x="-14" y="190.00" dy=".34em" text-anchor="end">0</text><path class="zero" d="M0 190.00h600"/>
+<text class="tick" x="-14" y="227.50" dy=".34em" text-anchor="end">−0.05</text><path class="grid" d="M0 227.50h600"/>
+<mask id="wins-1" maskUnits="userSpaceOnUse" x="-4" y="0" width="608" height="280">
+<rect x="-4" width="608" height="280" fill="white" opacity=".36"/>
+<path class="sweep" style="--reach: 388" d="M212 140H0 M212 140H600" stroke="white" stroke-width="280" fill="none"/>
+</mask>
+<g mask="url(#wins-1)">
+<g class="fixed"><path class="bars" d="M0 190V220.18h2V219.47h2V215.86h2V215.00h2V213.26h2V208.51h2V206.58h2V205.66h2V204.47h2V204.23h2V203.57h2V203.20h2V203.00h2V202.58h2V202.35h2V201.93h2V201.82h2V201.67h2V201.62h2V201.49h2V201.46h2V201.24h2V200.26h2V199.99h2V199.39h2V198.92h2V198.86h2V198.78h2V198.78h2V198.69h2V198.50h2V198.33h2V198.14h2V197.54h2V197.49h2V197.20h2V197.01h2V196.95h2V196.68h2V196.42h2V196.35h2V196.34h2V196.04h2V195.60h2V195.58h2V195.36h2V195.23h2V195.18h2V195.16h2V195.12h2V194.60h2V194.40h2V194.13h2V194.11h2V193.82h2V193.81h2V193.80h2V193.75h2V193.75h2V193.73h2V193.63h2V193.63h2V193.45h2V193.45h2V193.24h2V193.18h2V193.08h2V193.07h2V192.98h2V192.87h2V192.74h2V192.72h2V192.62h2V192.33h2V192.29h2V192.08h2V192.01h2V191.95h2V191.82h2V191.76h2V191.74h2V191.56h2V191.24h2V191.08h2V191.01h2V190.90h2V190.84h2V190.72h2V190.70h2V190.69h2V190.64h2V190.63h2V190.59h2V190.56h2V190.54h2V190.51h2V190.48h2V190.42h2V190.40h2V190.38h2V190.38h2V190.34h2V190.07h2V190.07h2V190.07h2V190.06h2V190Z"/><path class="span" d="M2 255h208"/></g>
+<g class="glorot"><path class="bars" d="M212 190V189.99h2V189.96h2V189.93h2V189.87h2V189.84h2V189.82h2V189.44h2V189.26h2V189.21h2V189.19h2V189.05h2V189.04h2V189.01h2V188.98h2V188.60h2V188.57h2V188.54h2V188.52h2V188.18h2V188.18h2V188.08h2V187.99h2V187.74h2V187.70h2V187.46h2V187.38h2V187.12h2V186.64h2V186.43h2V185.91h2V185.78h2V185.78h2V185.39h2V185.19h2V184.94h2V184.87h2V184.74h2V184.56h2V184.29h2V183.88h2V183.54h2V182.17h2V180.93h2V177.17h2V174.89h2V173.62h2V171.70h2V171.28h2V167.40h2V156.44h2V154.98h2V153.60h2V151.31h2V138.18h2V119.00h2V114.97h2V112.25h2V111.84h2V111.33h2V105.18h2V103.54h2V97.19h2V96.36h2V96.05h2V93.82h2V89.96h2V89.39h2V89.14h2V88.92h2V86.42h2V83.42h2V80.26h2V79.30h2V78.85h2V78.18h2V78.10h2V77.45h2V76.94h2V76.87h2V76.64h2V76.54h2V76.14h2V75.83h2V75.56h2V75.55h2V74.71h2V74.22h2V72.95h2V72.91h2V72.85h2V72.69h2V72.62h2V71.81h2V71.31h2V70.60h2V70.32h2V69.83h2V69.80h2V69.67h2V69.50h2V68.80h2V68.06h2V67.25h2V66.00h2V65.90h2V65.73h2V65.26h2V64.88h2V64.63h2V64.59h2V64.41h2V63.89h2V63.07h2V63.04h2V62.25h2V62.19h2V62.08h2V61.95h2V61.90h2V61.82h2V61.67h2V61.60h2V61.53h2V61.28h2V61.16h2V61.12h2V61.10h2V61.02h2V60.89h2V60.56h2V59.89h2V59.71h2V59.06h2V59.00h2V58.87h2V58.73h2V58.60h2V58.57h2V58.53h2V58.19h2V58.15h2V58.11h2V58.10h2V57.82h2V57.81h2V57.75h2V57.69h2V57.68h2V57.62h2V57.55h2V57.50h2V57.30h2V57.20h2V57.20h2V57.04h2V56.52h2V56.39h2V56.28h2V56.20h2V55.91h2V55.57h2V55.49h2V55.47h2V55.42h2V55.39h2V55.38h2V55.27h2V55.04h2V54.75h2V54.72h2V54.70h2V54.46h2V54.17h2V53.98h2V53.32h2V52.84h2V52.83h2V52.54h2V51.60h2V50.99h2V50.97h2V50.60h2V50.41h2V49.28h2V49.01h2V48.27h2V48.17h2V47.91h2V47.34h2V46.62h2V46.40h2V45.82h2V45.80h2V45.44h2V190Z"/><path class="span" d="M214 255h384"/></g>
+</g>
+<text class="count fixed" x="106" y="295" text-anchor="middle">Fixed scale <tspan dx="3">106</tspan></text>
+<text class="count glorot" x="406" y="295" text-anchor="middle">Glorot <tspan dx="3">194</tspan></text>
+<path class="mean" mask="url(#average)" d="M0 132.98h600"/><circle class="mark" cx="0" cy="132.98" r="5"/></g>
+</svg>
