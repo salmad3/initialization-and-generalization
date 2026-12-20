@@ -28,10 +28,10 @@ def measurements(path: Path) -> dict:
             key = (row["grid"], float(row["rate"]), row["initializer"])
             pair = (int(row["dataset_seed"]), int(row["training_seed"]))
             cell = cells.setdefault(key, {})
-            loss = float(row["test_loss"])
-            if pair in cell or not math.isfinite(loss) or loss < 0:
-                raise ValueError(f"Duplicate or invalid test loss for {key}, {pair}")
-            cell[pair] = loss
+            losses = (float(row["test_loss"]), float(row["train_loss"]))
+            if pair in cell or not all(math.isfinite(v) and v >= 0 for v in losses):
+                raise ValueError(f"Duplicate or invalid loss for {key}, {pair}")
+            cell[pair] = losses
 
     expected = set(SCENARIOS.values()) | {
         (grid, rate, "glorot") for grid, rate, _ in SCENARIOS.values()
@@ -52,8 +52,12 @@ def measurements(path: Path) -> dict:
         pairs = [(d, s) for d in datasets for s in seeds]
         if fixed.keys() != glorot.keys() or fixed.keys() != set(pairs):
             raise ValueError(f"Unpaired or incomplete measurements for {name}")
-        rows = [[d, s, fixed[d, s], glorot[d, s]] for d, s in pairs]
-        gaps = np.array([f - g for _, _, f, g in rows]).reshape(len(datasets), len(seeds))
+        rows = []
+        for d, s in pairs:
+            f_test, f_train = fixed[d, s]
+            g_test, g_train = glorot[d, s]
+            rows.append([d, s, f_test, g_test, f_train, g_train])
+        gaps = np.array([f - g for _, _, f, g, _, _ in rows]).reshape(len(datasets), len(seeds))
         means = gaps.mean(axis=1)
         if gaps.min() < -0.07 or gaps.max() > 0.20:
             raise ValueError("The fixed plot bounds need updating")
@@ -95,6 +99,12 @@ def sweep(path: Path) -> list[dict]:
                 raise ValueError(f"Duplicate or invalid count for {key}")
             if not all(math.isfinite(v) for v in metrics.values()):
                 raise ValueError(f"Missing or nonfinite summary for {key}")
+            loss, ref = metrics["mean_test_loss"], metrics["mean_glorot_loss"]
+            # Each CSV field is rounded independently to ten significant digits.
+            if min(loss, ref) < 0 or not math.isclose(gap, loss - ref, abs_tol=1e-9):
+                raise ValueError(f"Inconsistent mean losses for {key}")
+            if not metrics["split_min"] <= gap <= metrics["split_max"]:
+                raise ValueError(f"Mean gap outside the range of split means for {key}")
             if row["reversal"] != str(reversal):
                 raise ValueError(f"Inconsistent reversal label for {key}")
             cells[key] = dict(
