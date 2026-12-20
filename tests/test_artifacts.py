@@ -24,26 +24,36 @@ class ReadmeImages(HTMLParser):
 class ArtifactTests(unittest.TestCase):
     def test_internal_links(self):
         for source in [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]:
-            for href in re.findall(r"\]\(([^)]+)\)", source.read_text()):
-                target = (source.parent / href.partition("#")[0]).resolve()
-                self.assertTrue(target.is_relative_to(ROOT) and target.exists(), (source, href))
-        page = (ROOT / "docs/index.html").read_text()
+            for href in re.findall(r"\]\(([^)]+)\)", source.read_text(encoding="utf-8")):
+                path, _, anchor = href.partition("#")
+                target = (source.parent / path).resolve() if path else source
+                self.assertTrue(target.is_relative_to(ROOT) and target.is_file(), (source, href))
+                if anchor and target.suffix == ".md":
+                    headings = re.findall(
+                        r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.MULTILINE
+                    )
+                    slugs = [
+                        re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+                        for title in headings
+                    ]
+                    self.assertIn(anchor, slugs, (source, href))
+        page = (ROOT / "docs/index.html").read_text(encoding="utf-8")
         for link in re.findall(r'(?:src|href)="([^"]+)"', page):
             self.assertTrue((ROOT / "docs" / link).exists(), link)
         self.assertNotIn("/*FIGURE_DATA*/", page)
         self.assertNotIn("/*SWEEP_DATA*/", page)
 
     def test_readme_matches_results(self):
-        summary = json.loads((ROOT / "results/summary.json").read_text())
+        summary = json.loads((ROOT / "results/summary.json").read_text(encoding="utf-8"))
         main = summary["replication/0.8/normal"]
-        readme = (ROOT / "README.md").read_text()
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for value in main["mean_loss"]:
             self.assertIn(f"{value:.5f}", readme)
         self.assertIn(f"{main['wins']} of 300", readme)
 
     def test_responsive_picture(self):
         parser = ReadmeImages()
-        parser.feed((ROOT / "README.md").read_text())
+        parser.feed((ROOT / "README.md").read_text(encoding="utf-8"))
         phone, fallback = parser.images
         self.assertEqual(phone["media"], "(max-width: 560px)")
         self.assertEqual(phone["srcset"], "figures/paired-loss-mobile.svg")
@@ -51,7 +61,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertTrue(fallback["alt"].strip())
 
     def test_ranked_losses_and_means_in_both_layouts(self):
-        summary = json.loads((ROOT / "results/summary.json").read_text())
+        summary = json.loads((ROOT / "results/summary.json").read_text(encoding="utf-8"))
         for filename in ("paired-loss.svg", "paired-loss-mobile.svg"):
             root = ElementTree.parse(ROOT / "figures" / filename).getroot()
             panels = root.findall("{*}g")

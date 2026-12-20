@@ -1,0 +1,2 @@
+# Keep generated Markdown, HTML and SVG byte checks consistent across checkouts.
+* text=auto eol=lf
