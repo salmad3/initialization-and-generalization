@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 from .network import ACTIVATIONS, INITIALIZERS, RATES
@@ -26,6 +27,10 @@ def inputs(seed):
     i, j = train_test_split(np.arange(len(x)), test_size=0.25, stratify=labels, random_state=seed)
     train, test = scale(x[i], x[j])
     original, y, z, yt = split("digits", seed)
+    # Matching parity labels alone would miss a swap between two odd digits.
+    scaler = StandardScaler().fit(x[i])
+    np.testing.assert_array_equal(original, scaler.transform(x[i]))
+    np.testing.assert_array_equal(z, scaler.transform(x[j]))
     np.testing.assert_array_equal(y[:, 0], labels[i] % 2)
     np.testing.assert_array_equal(yt[:, 0], labels[j] % 2)
     constant = np.ptp(original, axis=0) == 0

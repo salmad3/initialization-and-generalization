@@ -13,21 +13,44 @@ import numpy as np
 from scipy.stats import rankdata
 
 from .network import ACTIVATIONS, INITIALIZERS, RATES
-from .replicate import ORIGINAL, REPLICATION
+from .replicate import EPOCHS, ORIGINAL, REPLICATION, THRESHOLD
 from .sweep import DATA_SEEDS, DEPTHS, TASKS, TRAIN_SEEDS
 
+SWEEP_METRICS = (
+    "test_loss",
+    "accuracy",
+    "train_loss",
+    "initial_loss",
+    "quarter_loss",
+    "initial_grad_norm",
+    "logit_sd",
+)
+PROBE_METRICS = ("constant_mask_loss", "capped_loss")
 
-def load(path, fields, expected, metrics):
+
+def validate_metrics(row, metrics, key):
+    for field in metrics:
+        value = float(row[field])
+        if not np.isfinite(value) or value < 0 or (field == "accuracy" and value > 1):
+            raise ValueError(f"Invalid {field} for {key}")
+
+
+def load(path, fields, expected, metrics, *, required=()):
     records = {}
     with path.open(encoding="utf8", newline="") as f:
-        for r in csv.DictReader(f):
+        reader = csv.DictReader(f)
+        header = reader.fieldnames or []
+        if len(header) != len(set(header)) or not set(fields).union(metrics, required) <= set(
+            header
+        ):
+            raise ValueError(f"Missing or duplicate columns in {path}")
+        for r in reader:
+            if None in r or None in r.values():
+                raise ValueError(f"Malformed record in {path} at line {reader.line_num}")
             key = tuple(r[field] for field in fields)
             if key in records:
                 raise ValueError(f"Duplicated measurement {key}")
-            for field in metrics:
-                x = float(r[field])
-                if not np.isfinite(x) or x < 0 or (field == "accuracy" and x > 1):
-                    raise ValueError(f"Invalid {field} for {key}")
+            validate_metrics(r, metrics, key)
             records[key] = r
     if records.keys() != expected:
         raise ValueError(f"Incomplete or unexpected grid in {path}")
@@ -73,12 +96,29 @@ def intervals(x, draws=50000):
     }
 
 
-def reproduction(root):
-    grids = (ORIGINAL, REPLICATION)
+def validate_crossings(row, key):
+    """A first hit can be transient. A sustained run must include the final epoch."""
+    first, sustained = (
+        int(row[field]) if row[field] != "" else None
+        for field in ("first_below", "sustained_below")
+    )
+    if any(x is not None and not 1 <= x <= EPOCHS for x in (first, sustained)):
+        raise ValueError(f"Crossing outside the training budget for {key}")
+    if (sustained is not None) != (float(row["train_loss"]) < THRESHOLD):
+        raise ValueError(f"Final loss disagrees with sustained crossing for {key}")
+    if sustained is None:
+        if first == EPOCHS:
+            raise ValueError(f"First crossing on the final epoch must persist for {key}")
+    elif first is None or first > sustained or sustained == first + 1:
+        # Separate runs need at least one intervening epoch at or above the threshold.
+        raise ValueError(f"Inconsistent crossing order for {key}")
+
+
+def replication_records(root):
     fields = ("grid", "dataset_seed", "training_seed", "rate", "initializer")
     expected = {
         (g.name, str(d), str(s), str(rate), m)
-        for g in grids
+        for g in (ORIGINAL, REPLICATION)
         for d, s, rate, m in product(g.datasets, g.seeds, g.rates, g.methods)
     }
     records = load(
@@ -86,9 +126,17 @@ def reproduction(root):
         fields,
         expected,
         ("test_loss", "accuracy", "train_loss", "initial_all_grad_norm"),
+        required=("first_below", "sustained_below"),
     )
+    for key, row in records.items():
+        validate_crossings(row, key)
+    return records
+
+
+def reproduction(root):
+    records = replication_records(root)
     report = {}
-    for grid in grids:
+    for grid in (ORIGINAL, REPLICATION):
         for rate, method in product(grid.rates, grid.methods):
             if method == "glorot":
                 continue
@@ -118,7 +166,7 @@ def rank_correlations(x, y):
     return (a * b).sum(axis=1)[ok] / denom[ok]
 
 
-def sweep(root):
+def sweep_records(root):
     fields = (
         "task",
         "activation",
@@ -132,27 +180,43 @@ def sweep(root):
         tuple(map(str, k))
         for k in product(TASKS, ACTIVATIONS, DEPTHS, RATES, INITIALIZERS, DATA_SEEDS, TRAIN_SEEDS)
     }
-    metrics = (
-        "test_loss",
-        "accuracy",
-        "train_loss",
-        "initial_loss",
-        "quarter_loss",
-        "initial_grad_norm",
-        "logit_sd",
+    records = load(
+        root / "sweep.csv",
+        fields,
+        expected,
+        SWEEP_METRICS,
+        required=("rate", "epochs", *PROBE_METRICS),
     )
-    records = load(root / "sweep.csv", fields, expected, metrics)
+    for key, row in records.items():
+        if (
+            float(row["rate"]) != RATES[row["optimizer"]]
+            or int(row["epochs"]) != TASKS[row["task"]]
+        ):
+            raise ValueError(f"Wrong training schedule for {key}")
+        if float(row["initial_loss"]) == 0:
+            raise ValueError(f"Undefined proportional loss reduction for {key}")
+        if row["task"] == "digits":
+            validate_metrics(row, PROBE_METRICS, key)
+        elif any(row[field] != "" for field in PROBE_METRICS):
+            raise ValueError(f"Unexpected Digits probe for {key}")
+
     refits = load(
         root / "digit_refit.csv",
         fields[1:],
         {k[1:] for k in expected if k[0] == "digits"},
         ("test_loss", "accuracy"),
+        required=("rate", "epochs"),
     )
     if any(
         float(row["rate"]) != RATES[row["optimizer"]] or int(row["epochs"]) != TASKS["digits"]
         for row in refits.values()
     ):
         raise ValueError("Wrong refit schedule")
+    return records, refits
+
+
+def sweep(root):
+    records, refits = sweep_records(root)
     summary, diagnostic, probes = [], [], []
     for task, activation, depth, method in product(TASKS, ACTIVATIONS, DEPTHS, RATES):
         cell = {"task": task, "activation": activation, "depth": depth, "optimizer": method}
@@ -162,15 +226,10 @@ def sweep(root):
                 records[(task, activation, str(depth), method, init, str(d), str(s))]
                 for d, s in product(DATA_SEEDS, TRAIN_SEEDS)
             ]
-            if any(
-                float(r["rate"]) != RATES[method] or int(r["epochs"]) != TASKS[task] for r in rows
-            ):
-                raise ValueError("Wrong training schedule")
+            metrics = SWEEP_METRICS + (PROBE_METRICS if task == "digits" else ())
             values[init] = {
                 name: np.array([float(r[name]) for r in rows]).reshape(len(DATA_SEEDS), -1)
-                for name in (
-                    metrics + (("constant_mask_loss", "capped_loss") if task == "digits" else ())
-                )
+                for name in metrics
             }
             if task == "digits":
                 values[init]["refit_loss"] = np.array(
@@ -251,10 +310,10 @@ def main():
     for name, text in files.items():
         path = args.results / name
         if args.check:
-            if path.read_text() != text:
+            if path.read_text(encoding="utf-8") != text:
                 raise SystemExit(f"Stale derived file: {path}")
         else:
-            path.write_text(text)
+            path.write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

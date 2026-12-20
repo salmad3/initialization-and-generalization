@@ -44,6 +44,46 @@ class AnalysisTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     analyze.load(p, ["seed"], {("s",), ("t",)}, ["loss"])
 
+    def test_crossings_against_the_final_epoch(self):
+        def check(first, sustained, loss):
+            analyze.validate_crossings(
+                {"first_below": first, "sustained_below": sustained, "train_loss": loss}, "case"
+            )
+
+        for valid in [("", "", 0.12), ("5", "", 0.13), ("900", "900", 0.11), ("3", "5", 0.11)]:
+            check(*valid)
+        for invalid in [
+            ("901", "999", 0.10),
+            ("-1", "", 0.12),
+            ("", "3", 0.11),
+            ("8", "4", 0.11),
+            ("3", "4", 0.11),
+            ("900", "", 0.13),
+            ("1", "1", 0.12),
+            ("1", "", 0.11),
+        ]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                check(*invalid)
+
+    def test_cannot_hide_invalid_probe_losses_in_paired_differences(self):
+        with (ROOT / "sweep.csv").open(encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        with tempfile.TemporaryDirectory() as folder:
+            for field, task, bad in [
+                ("capped_loss", "digits", "-1"),
+                ("constant_mask_loss", "digits", "nan"),
+                ("capped_loss", "wine", "0"),
+            ]:
+                with self.subTest(field=field, task=task):
+                    path = Path(folder) / "sweep.csv"
+                    with path.open("w", encoding="utf-8", newline="") as f:
+                        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+                        writer.writeheader()
+                        for row in rows:
+                            writer.writerow({**row, field: bad} if row["task"] == task else row)
+                    with self.assertRaisesRegex(ValueError, "Invalid|Unexpected Digits"):
+                        analyze.sweep_records(path.parent)
+
     def test_measurements(self):
         base = analyze.reproduction(ROOT)
         self.assertEqual([r["wins"] for r in base.values()], [204, 194, 192, 106])
