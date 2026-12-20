@@ -85,7 +85,7 @@ class DelayTests(unittest.TestCase):
 
     def test_recorded_activations(self):
         rows = table("activations.csv")
-        delay.verify_activity(rows)
+        delay.verify_activity(rows, trials=table("delay.csv"))
         self.assertEqual(len(rows), 480)
         expected = {"moons": [31, 36, 37, 38], "digits": [18, 23, 27, 28], "wine": [1, 1, 1, 1]}
         for r in rows:
@@ -122,6 +122,41 @@ class DelayTests(unittest.TestCase):
             delay.verify_activity(rows[:-1])
         with self.assertRaises(ValueError):
             delay.verify_activity(rows + rows[:1])
+
+    def test_inactivity_swapped_between_wine_fits(self):
+        probes = table("activations.csv")
+        # Exchange whole histories, preserving every activity count and checkpoint.
+        swap = {"52": "53", "53": "52"}
+        for row in probes:
+            if row["task"] == "wine" and row["dataset_seed"] == "50002":
+                seed = row["training_seed"]
+                row["training_seed"] = swap.get(seed, seed)
+        delay.verify_activity(probes)
+        with self.assertRaisesRegex(ValueError, "inactive layer"):
+            delay.verify_activity(probes, trials=table("delay.csv"))
+
+    def test_inactive_loss_bound_and_flag_at_each_checkpoint(self):
+        probes = table("activations.csv")
+        trials = table("delay.csv")
+        # This fit's third hidden layer is inactive throughout the recorded window.
+        trial = next(
+            r
+            for r in trials
+            if (r["task"], r["dataset_seed"], r["training_seed"], r["initializer"])
+            == ("wine", "50002", "52", "normal")
+        )
+        impossible = float(trial["constant_loss"]) - 1e-6
+        for prefix, epoch in (("quarter", 32), ("train", 128), ("double", 256), ("quadruple", 512)):
+            for field, value in (("loss", impossible), ("progress", 1)):
+                key = f"{prefix}_{field}"
+                original = trial[key]
+                trial[key] = value
+                with (
+                    self.subTest(key=key),
+                    self.assertRaisesRegex(ValueError, f"inactive layer.*{epoch}"),
+                ):
+                    delay.verify_activity(probes, trials=trials)
+                trial[key] = original
 
     def test_replay_wine_at_four_budgets(self):
         def selected(row):

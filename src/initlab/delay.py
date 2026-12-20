@@ -188,8 +188,17 @@ def verify(rows, reference):
         raise ValueError("Incomplete delay grid")
 
 
-def verify_activity(observations):
-    """Validate all four checkpoints for all 120 small-scale trajectories."""
+def verify_activity(observations, *, trials=None):
+    """Check activity and, given the delay table, the loss at each inactive checkpoint."""
+    losses = {}
+    if trials is not None:
+        for trial in trials:
+            if trial["initializer"] == "normal":
+                key = trial["task"], int(trial["dataset_seed"]), int(trial["training_seed"])
+                if key in losses:
+                    raise ValueError(f"Duplicate delay trial {key}")
+                losses[key] = trial
+
     remaining = {}
     for row in observations:
         k = row["task"], int(row["dataset_seed"]), int(row["training_seed"]), int(row["epoch"])
@@ -205,11 +214,19 @@ def verify_activity(observations):
 
     for task, seed, tr in product(TASKS, DATA_SEEDS, TRAIN_SEEDS):
         previous = None
-        for epoch in checkpoints(TASKS[task]):
+        trial = losses.get((task, seed, tr))
+        if trials is not None and trial is None:
+            raise ValueError(f"Missing delay trial {(task, seed, tr)}")
+        for epoch, column in checkpoints(TASKS[task]).items():
             k = task, seed, tr, epoch
             current = remaining.pop(k, None)
             if current is None:
                 raise ValueError(f"Missing activation record {k}")
+            if trial is not None and current[-1] == 0:
+                # A constant output cannot beat the fitted class balance.
+                progress = int(trial[column.replace("_loss", "_progress")])
+                if progress or float(trial[column]) < float(trial["constant_loss"]) - 1e-12:
+                    raise ValueError(f"Inconsistent loss or progress for inactive layer at {k}")
             # Only the output bias can update once the final hidden layer is all zero.
             if previous is not None and previous[-1] == 0 and previous != current:
                 raise ValueError(f"Hidden activity changed after layer shutdown for {k}")
@@ -239,7 +256,7 @@ def main():
     rows = [row for group in trials for row in group]
     observations = [row for group in probes for row in group]
     verify(rows, args.reference)
-    verify_activity(observations)
+    verify_activity(observations, trials=rows)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     tables = ((args.output, rows), (activation_path, observations))
     with TemporaryDirectory(dir=args.output.parent) as directory:
