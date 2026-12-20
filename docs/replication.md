@@ -17,6 +17,8 @@ The two original comparisons share the same 300 Glorot fits. The two replication
 
 **The pattern depends on the outcome.** At rate 0.8 in the replication, normal had lower mean test loss on 21 of 30 datasets. Its mean accuracy was 94.28%, compared with 95.24% for Glorot. Normal won on accuracy in 134 pairs, Glorot in 142, and 24 tied. Log loss takes predicted confidence into account even when the predicted class is unchanged.
 
+At 0.8 the 95% dataset bootstrap interval was −0.00311 to +0.02683 nats. Resampling both datasets and seeds gave −0.00405 to +0.02751. Both include zero. Dropping any single dataset left the observed mean difference positive. These checks answer different questions, and the underlying mean preference remains unresolved. See [the analysis](results.md) for both rates and their uncertainty.
+
 ## Which pairs switched at half rate?
 
 The table follows the same training seed and data from rate 0.8 to 0.4 in the replication.

@@ -1,0 +1,142 @@
+{
+  "original/0.8/normal_0.1": {
+    "wins": 204,
+    "ties": 0,
+    "losses": 96,
+    "mean_gap": 0.0153897246,
+    "median_gap": -0.0046554133,
+    "win_margin": 0.0139792609,
+    "loss_margin": 0.0777988187,
+    "split_wins": 5,
+    "split_min": -0.0206362451,
+    "split_max": 0.0831559946,
+    "reversal": true,
+    "dataset_interval": [
+      -0.0013421304,
+      0.0350608733
+    ],
+    "crossed_interval": [
+      -0.0022638443,
+      0.0375913839
+    ],
+    "leave_one_out": [
+      0.007860139,
+      0.0193926101
+    ],
+    "mean_loss": [
+      0.1608189182,
+      0.1454291936
+    ],
+    "mean_accuracy": [
+      0.94025,
+      0.95435
+    ],
+    "accuracy_wins": 147,
+    "accuracy_ties": 18
+  },
+  "original/0.8/normal": {
+    "wins": 194,
+    "ties": 0,
+    "losses": 106,
+    "mean_gap": 0.026844875,
+    "median_gap": -0.0042006784,
+    "win_margin": 0.0127016982,
+    "loss_margin": 0.0992225656,
+    "split_wins": 4,
+    "split_min": -0.0226999851,
+    "split_max": 0.0845276651,
+    "reversal": true,
+    "dataset_interval": [
+      0.0033617986,
+      0.0515282421
+    ],
+    "crossed_interval": [
+      0.0029954084,
+      0.0536870239
+    ],
+    "leave_one_out": [
+      0.0204356761,
+      0.0323498595
+    ],
+    "mean_loss": [
+      0.1722740686,
+      0.1454291936
+    ],
+    "mean_accuracy": [
+      0.9335133333,
+      0.95435
+    ],
+    "accuracy_wins": 137,
+    "accuracy_ties": 10
+  },
+  "replication/0.8/normal": {
+    "wins": 192,
+    "ties": 0,
+    "losses": 108,
+    "mean_gap": 0.0102511004,
+    "median_gap": -0.0036596078,
+    "win_margin": 0.0125657745,
+    "loss_margin": 0.0508144336,
+    "split_wins": 21,
+    "split_min": -0.0241082907,
+    "split_max": 0.1498305282,
+    "reversal": true,
+    "dataset_interval": [
+      -0.0031112754,
+      0.0268289048
+    ],
+    "crossed_interval": [
+      -0.0040506133,
+      0.0275073714
+    ],
+    "leave_one_out": [
+      0.0054380167,
+      0.011435907
+    ],
+    "mean_loss": [
+      0.1524395836,
+      0.1421884831
+    ],
+    "mean_accuracy": [
+      0.9427741667,
+      0.9523675
+    ],
+    "accuracy_wins": 134,
+    "accuracy_ties": 24
+  },
+  "replication/0.4/normal": {
+    "wins": 106,
+    "ties": 0,
+    "losses": 194,
+    "mean_gap": 0.0760263484,
+    "median_gap": 0.0186244664,
+    "win_margin": 0.008483918,
+    "loss_margin": 0.122202061,
+    "split_wins": 10,
+    "split_min": -0.0106074734,
+    "split_max": 0.1759940321,
+    "reversal": false,
+    "dataset_interval": [
+      0.0495021355,
+      0.1027380058
+    ],
+    "crossed_interval": [
+      0.0476059857,
+      0.1052444032
+    ],
+    "leave_one_out": [
+      0.0725791869,
+      0.0790137216
+    ],
+    "mean_loss": [
+      0.2073987703,
+      0.1313724219
+    ],
+    "mean_accuracy": [
+      0.9129633333,
+      0.9527916667
+    ],
+    "accuracy_wins": 78,
+    "accuracy_ties": 14
+  }
+}
