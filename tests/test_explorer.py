@@ -43,6 +43,7 @@ class ExplorerTests(unittest.TestCase):
         for name, count in counts.items():
             with self.subTest(name=name):
                 rows = self.runs[name]["rows"]
+                self.assertTrue(all(glorot_train <= 0.20 for *_, glorot_train in rows))
                 high = [f - g for _, _, f, g, train, _ in rows if train > 0.20]
                 other = [f - g for _, _, f, g, train, _ in rows if train <= 0.20]
                 self.assertEqual((len(high), len(other)), (count, 300 - count))

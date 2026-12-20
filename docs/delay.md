@@ -58,3 +58,5 @@ uv run --frozen --no-editable python -m unittest discover -s tests -p test_delay
 Use `--reference rerun/sweep.csv` to check against a fresh sweep. The [delay table](../results/delay.csv) stores one row per trajectory. The `epochs` field gives the original budget. Columns named `initial`, `quarter`, `train`, `double` and `quadruple` refer to 0, ¼×, 1×, 2× and 4×. Each `_progress` field records the threshold check at that checkpoint.
 
 The same command writes `activations.csv` beside the delay table. Its 480 rows cover 120 SD 0.01 fits at four checkpoints. Each row gives the actual epoch, the number of active units in each hidden layer (`active_1` through `active_3`) and the maximum minus minimum positive-class probability (`probability_range`). Both measurements use the same full training pass as the checkpoint loss.
+
+The [sensitivity report](../results/sensitivity.json) summarizes the training losses, alternative progress margins, gradient ratios and activity by task. For each inactive final hidden layer, the checks also verify that its loss cannot beat the constant predictor fitted to the same labels.

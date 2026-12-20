@@ -59,16 +59,20 @@ The separate [refit](results.md#rare-pixels-in-digits) floored each training sta
 
 ## Starting loss and progress
 
-We ranked five seeds by initial first-layer gradient norm and each training metric within split. We took the median Spearman correlation over eight splits, then over 36 configurations. A positive last column means larger gradients tended to accompany lower quarter-schedule loss.
+We ranked five seeds by initial first-layer gradient norm and each training metric within split. We took the median Spearman correlation over eight splits, then over 36 configurations. Relative drop divides the loss reduction by starting loss. A positive last column means larger gradients tended to accompany lower quarter-schedule loss.
 
-| Initializer | Starting loss | Loss reduction by quarter | Negative quarter loss |
-| --- | ---: | ---: | ---: |
-| Fixed scale | −0.05 | 0.20 | 0.30 |
-| Glorot | 0.70 | 0.70 | 0.10 |
-| He | 0.80 | 0.80 | −0.15 |
-| Semi-orthogonal | 0.70 | 0.70 | 0.175 |
+| Initializer | Starting loss | Drop by quarter | Relative drop | Negative quarter loss |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed scale | −0.05 | 0.20 | 0.275 | 0.30 |
+| Glorot | 0.70 | 0.70 | 0.700 | 0.10 |
+| He | 0.80 | 0.80 | 0.675 | −0.15 |
+| Semi-orthogonal | 0.70 | 0.70 | 0.700 | 0.175 |
 
 For He, the median correlation was 0.80 with both starting loss and loss reduction. A high start leaves room for a large drop even when attained loss remains high. These small-sample correlations provide no causal estimate.
+
+## Longer training
+
+The [longer training experiment](delay.md) compares progress with a constant predictor. The `delay` block of the [report](../results/sensitivity.json) pairs trajectories and active units by task, dataset seed and training seed. Counts for each margin follow the checkpoint order 0, ¼×, 1×, 2×, 4×. At 4×, nine of ten Wine fits missing the 0.05 margin still had active units in the last hidden layer. The initial gradient ratios divide the SD 0.1 norm by its matched SD 0.01 norm before taking the range.
 
 ## Reproduce
 

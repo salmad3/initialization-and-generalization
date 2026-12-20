@@ -111,22 +111,190 @@
     "normal": {
       "initial": -0.05,
       "gain": 0.2,
+      "relative_gain": 0.275,
       "negative_quarter": 0.3
     },
     "glorot": {
       "initial": 0.7,
       "gain": 0.7,
+      "relative_gain": 0.7,
       "negative_quarter": 0.1
     },
     "he": {
       "initial": 0.8,
       "gain": 0.8,
+      "relative_gain": 0.675,
       "negative_quarter": -0.15
     },
     "orthogonal": {
       "initial": 0.7,
       "gain": 0.7,
+      "relative_gain": 0.7,
       "negative_quarter": 0.175
+    }
+  },
+  "delay": {
+    "moons": {
+      "sweep_matches_within_5e-13": 80,
+      "median_initial_gradient": {
+        "normal": 0.0001357578,
+        "normal_0.1": 0.0135972309,
+        "glorot": 0.0876554748
+      },
+      "paired_gradient_ratio_range": [
+        99.0673394235,
+        100.3787950301
+      ],
+      "constant_loss": 0.6931471806,
+      "fixed_progress_by_margin": {
+        "0.01": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "0.05": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "0.10": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "fixed_4x": {
+        "median_loss": 0.6931529886,
+        "progress_loss_range": null,
+        "no_progress_loss_range": [
+          0.693147182,
+          0.6932315765
+        ],
+        "progress_by_seed": {
+          "50": 0,
+          "51": 0,
+          "52": 0,
+          "53": 0,
+          "54": 0
+        },
+        "active_without_progress": 2,
+        "max_probability_range": 1.804e-07
+      }
+    },
+    "digits": {
+      "sweep_matches_within_5e-13": 80,
+      "median_initial_gradient": {
+        "normal": 0.0002774402,
+        "normal_0.1": 0.0279648095,
+        "glorot": 0.1874923483
+      },
+      "paired_gradient_ratio_range": [
+        98.1143647048,
+        100.8427745391
+      ],
+      "constant_loss": 0.6931248591,
+      "fixed_progress_by_margin": {
+        "0.01": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "0.05": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "0.10": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "fixed_4x": {
+        "median_loss": 0.6931913207,
+        "progress_loss_range": null,
+        "no_progress_loss_range": [
+          0.6931250679,
+          0.6937293851
+        ],
+        "progress_by_seed": {
+          "50": 0,
+          "51": 0,
+          "52": 0,
+          "53": 0,
+          "54": 0
+        },
+        "active_without_progress": 12,
+        "max_probability_range": 1.34616e-05
+      }
+    },
+    "wine": {
+      "sweep_matches_within_5e-13": 80,
+      "median_initial_gradient": {
+        "normal": 0.0002548928,
+        "normal_0.1": 0.0254349949,
+        "glorot": 0.1552822266
+      },
+      "paired_gradient_ratio_range": [
+        99.7382469074,
+        101.0951192672
+      ],
+      "constant_loss": 0.672397232,
+      "fixed_progress_by_margin": {
+        "0.01": [
+          0,
+          0,
+          0,
+          5,
+          30
+        ],
+        "0.05": [
+          0,
+          0,
+          0,
+          0,
+          30
+        ],
+        "0.10": [
+          0,
+          0,
+          0,
+          0,
+          30
+        ]
+      },
+      "fixed_4x": {
+        "median_loss": 0.0026464089,
+        "progress_loss_range": [
+          0.0009304809,
+          0.257723295
+        ],
+        "no_progress_loss_range": [
+          0.6697022446,
+          0.6736640511
+        ],
+        "progress_by_seed": {
+          "50": 7,
+          "51": 0,
+          "52": 7,
+          "53": 8,
+          "54": 8
+        },
+        "active_without_progress": 9,
+        "max_probability_range": 0.9999986585
+      }
     }
   },
   "test_exposure": {

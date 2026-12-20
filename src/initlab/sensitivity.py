@@ -1,6 +1,7 @@
 """Post hoc checks on paired outcomes, optimization progress and Digits inputs."""
 
 import argparse
+import csv
 import json
 import math
 from collections import defaultdict
@@ -14,7 +15,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-from . import analyze, sweep
+from . import analyze, delay, sweep
 from .network import ACTIVATIONS, INITIALIZERS, RATES
 from .replicate import REPLICATION
 from .sweep import DATA_SEEDS, DEPTHS, TASKS, TRAIN_SEEDS
@@ -119,9 +120,11 @@ def gradients(records, cells):
             norm = matrix(records, cell, method, "initial_grad_norm")
             start = matrix(records, cell, method, "initial_loss")
             quarter = matrix(records, cell, method, "quarter_loss")
+            gain = start - quarter
             for metric, y in (
                 ("initial", start),
-                ("gain", start - quarter),
+                ("gain", gain),
+                ("relative_gain", gain / start),
                 ("negative_quarter", -quarter),
             ):
                 rho = analyze.rank_correlations(norm, y)
@@ -129,6 +132,81 @@ def gradients(records, cells):
                     grouped[metric].append(np.median(rho))
         result[method] = {k: float(np.median(v)) for k, v in grouped.items()}
     return result
+
+
+def delay_summary(root, records):
+    """Pair the training trajectories, sweep measurements and final activity by both seeds."""
+
+    def read(name):
+        with (root / name).open(encoding="utf-8", newline="") as stream:
+            return list(csv.DictReader(stream))
+
+    rows, activity = read("delay.csv"), read("activations.csv")
+    delay.verify(rows, root / "sweep.csv")
+    delay.verify_activity(activity, trials=rows)
+    fits = {
+        (r["task"], int(r["dataset_seed"]), int(r["training_seed"]), r["initializer"]): r
+        for r in rows
+    }
+    last = {
+        (r["task"], int(r["dataset_seed"]), int(r["training_seed"])): r
+        for r in activity
+        if int(r["epoch"]) == 4 * TASKS[r["task"]]
+    }
+    return {task: delay_task(task, fits, last, records) for task in TASKS}
+
+
+def delay_task(task, fits, last, records):
+    keys = list(product([task], DATA_SEEDS, TRAIN_SEEDS))
+
+    def values(name, field):
+        return np.array([float(fits[*key, name][field]) for key in keys])
+
+    def bounds(x):
+        return [float(x.min()), float(x.max())] if x.size else None
+
+    baseline = values("normal", "constant_loss")
+    losses = np.column_stack([values("normal", field) for field in delay.CHECKPOINTS])
+    final = losses[:, -1]
+    progressed = final <= baseline - delay.MARGIN
+    active = np.array([int(last[key]["active_3"]) > 0 for key in keys])
+    norms = {name: values(name, "initial_grad_norm") for name in delay.METHODS}
+    if (norms["normal"] == 0).any():
+        raise ValueError(f"Undefined initial gradient ratio for {task}")
+
+    # Count a sweep match only when all four shared measurements agree for that fit.
+    matched = 0
+    cell = (task, "relu", str(delay.DEPTH), "sgd")
+    for name in ("normal", "glorot"):
+        agrees = np.ones(len(keys), dtype=bool)
+        for field in ("initial_grad_norm", *delay.CHECKPOINTS[:3]):
+            reference = matrix(records, cell, name, field).ravel()
+            agrees &= np.abs(values(name, field) - reference) <= 5e-13
+        matched += int(agrees.sum())
+
+    return {
+        "sweep_matches_within_5e-13": matched,
+        "median_initial_gradient": {k: float(np.median(v)) for k, v in norms.items()},
+        "paired_gradient_ratio_range": bounds(norms["normal_0.1"] / norms["normal"]),
+        "constant_loss": float(np.median(baseline)),
+        "fixed_progress_by_margin": {
+            f"{margin:.2f}": (losses <= baseline[:, None] - margin).sum(axis=0).tolist()
+            for margin in (0.01, delay.MARGIN, 0.10)
+        },
+        "fixed_4x": {
+            "median_loss": float(np.median(final)),
+            "progress_loss_range": bounds(final[progressed]),
+            "no_progress_loss_range": bounds(final[~progressed]),
+            "progress_by_seed": {
+                str(s): int(n)
+                for s, n in zip(
+                    TRAIN_SEEDS, progressed.reshape(len(DATA_SEEDS), -1).sum(axis=0), strict=True
+                )
+            },
+            "active_without_progress": int((active & ~progressed).sum()),
+            "max_probability_range": max(float(last[key]["probability_range"]) for key in keys),
+        },
+    }
 
 
 def digit_refit(records, refits):
@@ -240,6 +318,7 @@ def report(root):
             "replication": {str(r): replication(trials, r) for r in REPLICATION.rates},
             "reversals": reversals,
             "gradient_rank_correlations": gradients(records, cells),
+            "delay": delay_summary(root, records),
             "test_exposure": {"digits": exposure(splits), "wine": exposure(holdouts(wine))},
             "digit_refit": digit_refit(records, refits),
             "digit_pixel": digit_pixel(records, raw, splits),

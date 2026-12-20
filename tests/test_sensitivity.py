@@ -3,11 +3,12 @@
 import json
 import unittest
 from copy import deepcopy
+from itertools import product
 from pathlib import Path
 
 import numpy as np
 
-from initlab import analyze, sensitivity
+from initlab import analyze, delay, network, sensitivity, sweep
 
 ROOT = Path(__file__).resolve().parents[1] / "results"
 
@@ -88,7 +89,7 @@ class SensitivityTests(unittest.TestCase):
         self.assertEqual((result["wins"], result["losses"]), (21, 19))
         self.assertAlmostEqual(result["mean_gap"], 0.00872911)
 
-    def test_pixel_and_progress_diagnostics(self):
+    def test_pixel_diagnostics(self):
         # The CLI check regenerates the whole report, including the six training batches.
         self.assertEqual(self.saved["test_exposure"]["digits"], {"total": 3600, "unique": 1601})
         self.assertEqual(self.saved["test_exposure"]["wine"], {"total": 360, "unique": 164})
@@ -102,10 +103,47 @@ class SensitivityTests(unittest.TestCase):
             if probe["mean_gap"] * original["mean_gap"] < 0:
                 flips.append(name)
         self.assertEqual(flips, ["digits/relu/1/momentum"])
-        self.assertEqual(
-            self.saved["gradient_rank_correlations"]["he"],
-            {"initial": 0.8, "gain": 0.8, "negative_quarter": -0.15},
+
+    def test_gradient_rank_correlations(self):
+        cells = list(
+            product(sweep.TASKS, network.ACTIVATIONS, map(str, sweep.DEPTHS), network.RATES)
         )
+        diagnostics = sensitivity.gradients(self.records, cells)
+        for name, expected in {
+            "normal": (-0.05, 0.20, 0.275, 0.30),
+            "glorot": (0.70, 0.70, 0.70, 0.10),
+            "he": (0.80, 0.80, 0.675, -0.15),
+            "orthogonal": (0.70, 0.70, 0.70, 0.175),
+        }.items():
+            metrics = ("initial", "gain", "relative_gain", "negative_quarter")
+            np.testing.assert_allclose([diagnostics[name][m] for m in metrics], expected)
+
+    def test_delay_margins_losses_and_paired_gradients(self):
+        tasks = sensitivity.delay_summary(ROOT, self.records)
+        self.assertEqual(analyze.round_floats(tasks), self.saved["delay"])
+        ratios = []
+        for task, baseline, median, active, norms in (
+            ("moons", 0.69315, 0.69315, 2, (0.000136, 0.013597, 0.087655)),
+            ("digits", 0.69312, 0.69319, 12, (0.000277, 0.027965, 0.187492)),
+            ("wine", 0.67240, 0.00265, 9, (0.000255, 0.025435, 0.155282)),
+        ):
+            row = tasks[task]
+            self.assertEqual(row["sweep_matches_within_5e-13"], 80)
+            self.assertAlmostEqual(row["constant_loss"], baseline, places=5)
+            self.assertAlmostEqual(row["fixed_4x"]["median_loss"], median, places=5)
+            self.assertEqual(row["fixed_4x"]["active_without_progress"], active)
+            for margin in ("0.01", "0.05", "0.10"):
+                early = 5 if task == "wine" and margin == "0.01" else 0
+                final = 30 if task == "wine" else 0
+                self.assertEqual(row["fixed_progress_by_margin"][margin], [0, 0, 0, early, final])
+            for name, expected in zip(delay.METHODS, norms, strict=True):
+                self.assertAlmostEqual(row["median_initial_gradient"][name], expected, places=6)
+            ratios.extend(row["paired_gradient_ratio_range"])
+        self.assertEqual((round(min(ratios), 1), round(max(ratios), 1)), (98.1, 101.1))
+        wine = tasks["wine"]["fixed_4x"]
+        self.assertEqual(wine["progress_by_seed"], {"50": 7, "51": 0, "52": 7, "53": 8, "54": 8})
+        self.assertEqual([round(x, 5) for x in wine["progress_loss_range"]], [0.00093, 0.25772])
+        self.assertEqual([round(x, 5) for x in wine["no_progress_loss_range"]], [0.66970, 0.67366])
 
     def test_check_tolerates_only_small_replay_drift(self):
         replay = deepcopy(self.saved)
