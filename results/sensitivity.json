@@ -1,0 +1,191 @@
+{
+  "replication": {
+    "0.8": {
+      "wins": 192,
+      "mean_gap": 0.0102511004,
+      "dataset_interval_win_fraction": [
+        0.54,
+        0.7333333333
+      ],
+      "final_training_loss_above_0.20": {
+        "fixed": 35,
+        "glorot": 0,
+        "never_crossed": 35,
+        "datasets": 6,
+        "exact_largest_gaps": true,
+        "min_gap": 0.0678073789,
+        "max_gap": 0.1922805063,
+        "mean_accuracy_gap": -0.0865785714,
+        "mean_gap": 0.1479992123,
+        "contribution": 0.0172665748,
+        "other_pairs": 265,
+        "other_max_gap": 0.0161393749,
+        "other_mean_gap": -0.0079420464,
+        "other_contribution": -0.0070154743
+      },
+      "never_below_0.12": {
+        "fixed": 47,
+        "glorot": 0,
+        "mean_gap": 0.110973501,
+        "other_mean_gap": -0.0084601755
+      },
+      "largest_two_dataset_means": {
+        "by_seed": {
+          "30019": 0.1435594687,
+          "30029": 0.1498305282
+        },
+        "share_of_net_gap": 0.9540113878,
+        "mean_gap_without_both": 0.0005051077,
+        "fixed_wins": 0,
+        "fixed_never_crossed": 20
+      }
+    },
+    "0.4": {
+      "wins": 106,
+      "mean_gap": 0.0760263484,
+      "dataset_interval_win_fraction": [
+        0.23,
+        0.4833333333
+      ],
+      "final_training_loss_above_0.20": {
+        "fixed": 140,
+        "glorot": 0,
+        "never_crossed": 140,
+        "datasets": 18,
+        "exact_largest_gaps": true,
+        "min_gap": 0.0946702833,
+        "max_gap": 0.1927450758,
+        "mean_accuracy_gap": -0.0855303571,
+        "mean_gap": 0.1653586726,
+        "contribution": 0.0771673805,
+        "other_pairs": 160,
+        "other_max_gap": 0.0690953262,
+        "other_mean_gap": -0.0021394352,
+        "other_contribution": -0.0011410321
+      },
+      "never_below_0.12": {
+        "fixed": 166,
+        "glorot": 11,
+        "mean_gap": 0.1415262232,
+        "other_mean_gap": -0.0051152875
+      },
+      "largest_two_dataset_means": {
+        "by_seed": {
+          "30017": 0.174614311,
+          "30006": 0.1759940321
+        },
+        "share_of_net_gap": 0.1537222951,
+        "mean_gap_without_both": 0.0689350753,
+        "fixed_wins": 0,
+        "fixed_never_crossed": 20
+      }
+    }
+  },
+  "reversals": {
+    "digits/tanh/3/momentum": {
+      "wins": 23,
+      "mean_gap": 0.0023320214,
+      "retained_omitting_one_seed": 0,
+      "retained_omitting_one_split": 8
+    },
+    "digits/relu/1/sgd": {
+      "wins": 18,
+      "mean_gap": -0.0047779776,
+      "retained_omitting_one_seed": 2,
+      "retained_omitting_one_split": 7
+    },
+    "digits/relu/1/momentum": {
+      "wins": 18,
+      "mean_gap": -0.0003049047,
+      "retained_omitting_one_seed": 2,
+      "retained_omitting_one_split": 5
+    },
+    "wine/tanh/1/adam": {
+      "wins": 22,
+      "mean_gap": 0.0012714562,
+      "retained_omitting_one_seed": 5,
+      "retained_omitting_one_split": 3
+    }
+  },
+  "gradient_rank_correlations": {
+    "normal": {
+      "initial": -0.05,
+      "gain": 0.2,
+      "negative_quarter": 0.3
+    },
+    "glorot": {
+      "initial": 0.7,
+      "gain": 0.7,
+      "negative_quarter": 0.1
+    },
+    "he": {
+      "initial": 0.8,
+      "gain": 0.8,
+      "negative_quarter": -0.15
+    },
+    "orthogonal": {
+      "initial": 0.7,
+      "gain": 0.7,
+      "negative_quarter": 0.175
+    }
+  },
+  "test_exposure": {
+    "digits": {
+      "total": 3600,
+      "unique": 1601
+    },
+    "wine": {
+      "total": 360,
+      "unique": 164
+    }
+  },
+  "digit_refit": {
+    "mean_sign_changes": {
+      "normal": 4,
+      "he": 3,
+      "orthogonal": 3
+    },
+    "fixed_reversals_after": {
+      "digits/tanh/3/sgd": {
+        "wins": 21,
+        "losses": 19,
+        "mean_gap": 0.0087291101
+      }
+    }
+  },
+  "digit_pixel": {
+    "row": 988,
+    "column": 48,
+    "raw_value": 8.0,
+    "training_counts_by_seed": {
+      "50000": {
+        "0": 1346,
+        "1": 1
+      },
+      "50006": {
+        "0": 1345,
+        "1": 2
+      }
+    },
+    "other_max_abs_z": 110.1181318937,
+    "cap": 6.0,
+    "original_z_by_seed": {
+      "50000": 293.6937799889,
+      "50006": 207.7307701388
+    },
+    "after": {
+      "digits/relu/1/sgd": {
+        "wins": 18,
+        "mean_gap": -0.0025323755
+      },
+      "digits/relu/1/momentum": {
+        "wins": 18,
+        "mean_gap": 0.0018131783
+      },
+      "digits/tanh/3/momentum": {
+        "wins": 23,
+        "mean_gap": 0.0024204205
+      }
+    }
+  }
+}

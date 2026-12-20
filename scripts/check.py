@@ -17,6 +17,7 @@ env = {
 for args in (
     ["-m", "unittest", "discover", "-s", "tests", "-v"],
     ["-m", "initlab.analyze", "--check"],
+    ["-m", "initlab.sensitivity", "--check"],
     ["scripts/figure.py", "--check"],
     ["scripts/build_page.py", "--check"],
 ):
