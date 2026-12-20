@@ -4,7 +4,7 @@
 
 Do the proportion of paired wins and the mean test loss favor different initializers? A win means strictly lower binary log loss on the same held-out examples. All differences subtract the Glorot result from the alternative. A positive difference favors Glorot. A tie contributes to neither win count.
 
-Both two-moons grids and their win counts predate this repository. We reimplemented them to check reproducibility. The second experiment extends the question to other tasks and training conditions. We recorded its design here before implementing the sweep. The extension is exploratory and has no external preregistration. The final section describes implementation details and subsequent checks.
+Both two-moons grids and their win counts predate this repository. We reimplemented them to check reproducibility. The second experiment extends the question to other tasks and training conditions. We recorded its design in commit `cacba6b` before implementing the sweep. The extension is exploratory and has no external preregistration. The final section describes implementation details and subsequent checks.
 
 ## Reproduction
 

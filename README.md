@@ -2,7 +2,7 @@
 
 **How can an initializer win 192 of 300 comparisons and still have higher average test loss?**
 
-We reproduced two experiments with known win counts on noisy two-moons data. On the 30-dataset grid, we trained networks with ten tanh units for 900 epochs of SGD at a learning rate of 0.8. Each pair shared the same Gaussian draws and minibatch order. One network used a fixed standard deviation of 0.01 for both weight matrices. The other used Glorot scaling.
+We reproduced two earlier experiments on noisy two-moons data. The win counts were already known. On the 30-dataset grid, we trained networks with ten tanh units for 900 epochs of SGD at a learning rate of 0.8. Each pair shared the same Gaussian draws and minibatch order. One network used a fixed standard deviation of 0.01 for both weight matrices. The other used Glorot scaling.
 
 Fixed scale won 192 pairs by an average of 0.01257 nats. Glorot won the other 108 by **0.05081 nats** on average. Those larger wins gave Glorot the lower mean test loss.
 
@@ -27,7 +27,7 @@ Across all 300 pairs at that rate, mean test loss was **0.15244** for fixed scal
 
 - [Halving the learning rate](docs/replication.md#which-pairs-switched-at-half-rate) changed the winner in 142 pairs. Of those, 114 switched to Glorot and 28 to fixed scale.
 - [Changing the task and network](docs/results.md#changing-the-architecture-and-task) gave opposite rankings by win count and mean loss in 4 of 36 fixed-scale comparisons. Three involved handwritten digits. An exploratory [refit with different pixel scaling](docs/results.md#rare-pixels-in-digits) removed those three reversals and produced a different one, with 21 fixed-scale wins to 19.
-- [Training three-layer ReLU networks longer](docs/delay.md) exposed a split between tasks. At four times the original budget, 30 of 40 Wine fits with fixed scale and plain SGD beat a constant predictor by at least 0.05 nats on training loss. None of the 80 moons or Digits fits did. The [last hidden layer](docs/delay.md#when-the-last-hidden-layer-goes-inactive) was inactive on every training input in 38 of 40 moons fits, 28 of 40 Digits fits and 1 of 40 Wine fits.
+- After reviewing the sweep, we [trained three-layer ReLU networks longer](docs/delay.md) with fixed scale and plain SGD. At four times the original budget, 30 of 40 Wine fits beat a constant predictor by at least 0.05 nats on training loss. None of the 80 moons or Digits fits did. The [last hidden layer](docs/delay.md#when-the-last-hidden-layer-goes-inactive) was inactive on every training input in 38 of 40 moons fits, 28 of 40 Digits fits and 1 of 40 Wine fits.
 
 The earlier experiments varied the starting weights in both layers. The exploratory sweep compares fixed scale, Glorot, He and semi-orthogonal initialization for the hidden layers while holding the initial output weights fixed.
 
@@ -37,7 +37,7 @@ Open `docs/index.html` in a browser after downloading the repository. It works o
 
 ## Reproduce
 
-Use Python 3.11–3.14 and uv. From the repository root, install the locked dependencies and check the recorded results.
+The project accepts Python 3.11–3.14. We tested 3.12.11 and 3.14.4. From the repository root, use uv to install the locked dependencies and check the recorded results.
 
 ```sh
 uv sync --frozen --no-editable
@@ -47,9 +47,12 @@ uv run --frozen --no-editable python scripts/check.py
 For a full rerun, write to a separate directory to preserve the reference measurements.
 
 ```sh
-uv run --frozen --no-editable python -m initlab.replicate --output rerun/replication.csv
-uv run --frozen --no-editable python -m initlab.sweep --output rerun/sweep.csv
-uv run --frozen --no-editable python -m initlab.delay --reference rerun/sweep.csv --output rerun/delay.csv
+uv run --frozen --no-editable python -m initlab.replicate \
+  --output rerun/replication.csv
+uv run --frozen --no-editable python -m initlab.sweep \
+  --output rerun/sweep.csv
+uv run --frozen --no-editable python -m initlab.delay \
+  --reference rerun/sweep.csv --output rerun/delay.csv
 uv run --frozen --no-editable python -m initlab.pixels --results rerun
 uv run --frozen --no-editable python -m initlab.analyze --results rerun
 uv run --frozen --no-editable python -m initlab.sensitivity --results rerun
