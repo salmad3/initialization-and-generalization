@@ -2,7 +2,9 @@
 
 **How can an initializer win 192 of 300 comparisons and still have higher average test loss?**
 
-On two noisy interleaving moons, a fixed weight scale beat Glorot more often. Its wins averaged 0.01257 nats. Glorot’s fewer wins averaged 0.05081 nats. Those larger margins gave Glorot the lower observed mean. Halving the learning rate changed which initializer won more often.
+We reproduced two experiments with known win counts on noisy two-moons data. On the 30-dataset grid, we trained networks with ten tanh units for 900 epochs of SGD at a learning rate of 0.8. Each pair shared the same Gaussian draws and minibatch order. One network used a fixed standard deviation of 0.01 for both weight matrices. The other used Glorot scaling.
+
+Fixed scale won 192 pairs by an average of 0.01257 nats. Glorot won the other 108 by **0.05081 nats** on average. Those larger wins gave Glorot the lower mean test loss.
 
 <p>
   <picture>
@@ -11,45 +13,48 @@ On two noisy interleaving moons, a fixed weight scale beat Glorot more often. It
   </picture>
 </p>
 
-Each panel ranks 300 pairs by test log loss difference. Both fits in a pair use the same data, random draws and minibatch order. Width shows how often each initializer won, and height shows by how much. Negative values favor fixed scale. The dashed line marks the mean.
+Each panel ranks the same 300 pairs by the difference in test log loss. Width shows how often each initializer won, and height shows the margin. Negative values favor fixed scale. The dashed line marks the mean difference.
 
-[Interactive explorer](docs/index.html) · [Results and sensitivity](docs/results.md) · [Study design](docs/protocol.md) · [Trial data](docs/verification.md#measurements)
+[Explore locally](#explore-locally) · [Results](docs/results.md) · [Study design](docs/protocol.md) · [Trial data](docs/verification.md#measurements)
 
-## What held up?
+## Where the largest gaps came from
 
-At learning rate 0.8, fixed scale averaged **0.15244** test log loss against Glorot’s **0.14219**. The 300 pairs share 30 datasets and 10 training seeds. A 95% interval from resampling datasets spans −0.00311 to +0.02683 nats for the difference. The observed ranking leaves room for a mean advantage in either direction.
+**At a learning rate of 0.8, Glorot’s 35 largest wins came in exactly the 35 pairs where fixed scale finished above 0.20 training loss.** We chose that cutoff [after inspecting the results](docs/sensitivity.md#training-loss-and-the-largest-gaps). The budget was the same for every network. How they would generalize at equal training loss remains open.
 
-- [Changing the learning rate](docs/replication.md) changed the lower-loss initializer in 142 of the same 300 pairs.
-- [Changing the task and architecture](docs/results.md) produced opposite rankings by win count and mean loss in 4 of 36 fixed-scale comparisons. Three involved handwritten digits. All three disappeared when the models were refit with a different rule for scaling rare pixels.
-- [Training four times longer](docs/delay.md) brought 30 of 40 small-scale ReLU fits on Wine past a training-loss threshold. None of the 80 fits on digits or moons reached it at that checkpoint.
+Across all 300 pairs at that rate, mean test loss was **0.15244** for fixed scale and **0.14219** for Glorot. The difference was +0.01025 nats. Resampling the 30 datasets while holding the ten training seeds fixed gave a 95% interval of −0.00311 to +0.02683 nats. Either initializer could have the lower underlying mean.
 
-The replication varies all weight matrices. The wider experiment holds the initial readout constant and varies hidden weights across fixed scale, Glorot, He and semi-orthogonal initialization. It covers SGD, momentum and Adam, one or three hidden layers, and tanh or ReLU. These are small binary classification experiments under fixed training budgets.
+## What changed across conditions?
+
+- [Halving the learning rate](docs/replication.md#which-pairs-switched-at-half-rate) changed the winner in 142 pairs. Of those, 114 switched to Glorot and 28 to fixed scale.
+- [Changing the task and network](docs/results.md#changing-the-architecture-and-task) gave opposite rankings by win count and mean loss in 4 of 36 fixed-scale comparisons. Three involved handwritten digits. An exploratory [refit with different pixel scaling](docs/results.md#rare-pixels-in-digits) removed those three reversals and produced a different one, with 21 fixed-scale wins to 19.
+- [Training three-layer ReLU networks longer](docs/delay.md) exposed a split between tasks. At four times the original budget, 30 of 40 Wine fits with fixed scale and plain SGD beat a constant predictor by at least 0.05 nats on training loss. None of the 80 moons or Digits fits did. The [last hidden layer](docs/delay.md#when-the-last-hidden-layer-goes-inactive) was inactive on every training input in 38 of 40 moons fits, 28 of 40 Digits fits and 1 of 40 Wine fits.
+
+The earlier experiments varied the starting weights in both layers. The exploratory sweep compares fixed scale, Glorot, He and semi-orthogonal initialization for the hidden layers while holding the initial output weights fixed.
 
 ## Explore locally
 
-Open `docs/index.html` in a browser. The page includes the measured results and works offline. Select a training condition or dataset, then use the arrow keys to inspect paired runs. **Sweep** opens all 108 comparisons. Underlined cells mark opposite rankings.
+Open `docs/index.html` in a browser after downloading the repository. It works offline. Choose **Inspect rank 266** to see the first of Glorot’s 35 largest wins. Use the arrow keys to compare neighboring pairs, then switch learning rates for the same pair. **Sweep** shows all 108 comparisons against Glorot. Underlined cells mark opposite rankings.
 
 ## Reproduce
 
-Use Python 3.11–3.14 and uv. From the repository root, install the locked dependencies and verify the recorded run.
+Use Python 3.11–3.14 and uv. From the repository root, install the locked dependencies and check the recorded results.
 
 ```sh
-uv sync --frozen
-uv run --frozen python scripts/check.py
+uv sync --frozen --no-editable
+uv run --frozen --no-editable python scripts/check.py
 ```
 
-For a full rerun, write to a separate directory so the reference measurements remain available.
+For a full rerun, write to a separate directory to preserve the reference measurements.
 
 ```sh
-uv run --frozen python -m initlab.replicate --output rerun/replication.csv
-uv run --frozen python -m initlab.sweep --output rerun/sweep.csv
-uv run --frozen python -m initlab.delay --reference rerun/sweep.csv --output rerun/delay.csv
-uv run --frozen python -m initlab.pixels --results rerun
-uv run --frozen python -m initlab.analyze --results rerun
+uv run --frozen --no-editable python -m initlab.replicate --output rerun/replication.csv
+uv run --frozen --no-editable python -m initlab.sweep --output rerun/sweep.csv
+uv run --frozen --no-editable python -m initlab.delay --reference rerun/sweep.csv --output rerun/delay.csv
+uv run --frozen --no-editable python -m initlab.pixels --results rerun
+uv run --frozen --no-editable python -m initlab.analyze --results rerun
+uv run --frozen --no-editable python -m initlab.sensitivity --results rerun
 ```
 
-The plot and page generators always read from `results/`. A separate rerun leaves the reference figures unchanged.
+The figures and explorer read from `results/`. The reference run used Python 3.14.4, NumPy 2.4.3, SciPy 1.17.1 and scikit-learn 1.8.0 on Apple silicon. The datasets ship with scikit-learn. Small numerical differences can grow over many updates. Compare runs by dataset seed, training seed and configuration.
 
-The reference run used Python 3.14.4, NumPy 2.4.3, SciPy 1.17.1 and scikit-learn 1.8.0 on Apple silicon. The real datasets ship with scikit-learn. There are no downloaded checkpoints or private data dependencies. Floating-point arithmetic can vary across platforms, especially along long training trajectories. Compare by dataset seed, training seed and configuration.
-
-See the [result files and verification notes](docs/verification.md) for the checks, data definitions and limitations.
+See the [verification notes](docs/verification.md) for file definitions, checks and limits.

@@ -1,8 +1,8 @@
 # Which findings held up?
 
-[Paired losses and sweep](index.html) · [Design](protocol.md) · [Training trajectories](delay.md) · [All 108 contrasts](../results/contrasts.csv)
+[Explore locally](../README.md#explore-locally) · [Sensitivity checks](sensitivity.md) · [Design](protocol.md) · [Training trajectories](delay.md) · [All 108 contrasts](../results/contrasts.csv)
 
-The two-moons result reproduced. Its direction depended on the learning rate. In the wider sweep, the sign disagreement occurred in 4 of 36 fixed-scale comparisons against Glorot. Three involved Digits, and changing how the pixels were scaled changed all three.
+We reproduced the win counts on both historical two-moons grids. Halving the learning rate changed which initializer won more often. Glorot had lower mean test loss at both rates. In the wider sweep, the sign disagreement occurred in 4 of 36 fixed-scale comparisons against Glorot. Three involved Digits, and changing how the pixels were scaled changed all three.
 
 ## A minority of large misses
 
@@ -12,13 +12,16 @@ For the replication, subtract Glorot’s test log loss from fixed scale’s on e
 | --- | ---: | ---: |
 | Fixed-scale wins out of 300 | 192 | 106 |
 | Datasets with lower fixed-scale mean out of 30 | 21 | 10 |
+| Final training loss above 0.20, fixed / Glorot | 35 / 0 | 140 / 0 |
 | Median difference, nats | −0.00366 | +0.01862 |
 | Mean difference, nats | +0.01025 | +0.07603 |
 | 95% interval with datasets resampled | [−0.00311, +0.02683] | [+0.04950, +0.10274] |
 | 95% interval with both datasets and seeds resampled | [−0.00405, +0.02751] | [+0.04761, +0.10524] |
 | Range after omitting each dataset once | [+0.00544, +0.01144] | [+0.07258, +0.07901] |
 
-At 0.8, fixed scale’s average win was 0.01257 nats. Its average loss was 0.05081 nats. Averaged within each group, a loss cost about four times as much as a win gained. One can observe a reversal here even though the data leave uncertainty about the underlying mean difference.
+At 0.8, fixed scale’s wins averaged 0.01257 nats. Glorot’s wins averaged 0.05081 nats. The 35 largest Glorot wins came from six datasets. In every one of those pairs, fixed scale ended above 0.20 training loss. The mean test gap was +0.14800 nats in those 35 pairs and −0.00794 across the other 265.
+
+We chose the 0.20 cutoff after inspecting the data. The historical target asked whether training loss ever fell below 0.12. At 0.8, 47 fixed-scale fits missed that target, including all 35 above. Two datasets account for 95.4% of the signed net test gap once positive and negative contributions cancel. The [breakdown by training loss and dataset](sensitivity.md#training-loss-and-the-largest-gaps) shows why we keep all pairs and limit the conclusion to this training budget.
 
 At half rate, 114 pairs switched from favoring fixed scale to favoring Glorot and 28 switched the other way. A change in 86 net wins hides 142 changed outcomes. See [the transition table and original grid](replication.md).
 
@@ -34,7 +37,7 @@ The extension uses a common initial readout for all hidden weight schemes. The r
 | He normal | 2 / 36 | 0 | 0 |
 | Semi-orthogonal | 3 / 36 | 3 | 0 |
 
-Two of the four fixed-scale reversals went in each direction. Every reversal had individual split means on both sides of zero. These are descriptions of a planned set of comparisons with shared data and controls. They offer no basis for claiming a general ranking of the initializers.
+Two of the four fixed-scale reversals went in each direction. Every reversal had individual split means on both sides of zero. Each of the four reversals disappeared in at least one [check omitting a training seed or split](sensitivity.md#omitting-one-seed-or-split). The shared data and controls limit how far we can generalize these rankings.
 
 | Task and network | Update | Fixed wins | Mean fixed − Glorot | Range of split means |
 | --- | --- | ---: | ---: | ---: |
@@ -59,6 +62,8 @@ Each cell shows fixed-scale wins out of 40 and the signed mean gap in nats.
 
 Masking constant pixels barely moved these three means. Capping extreme values changed two of their signs. **None of these three reversals survived the refit.** A different reversal appeared with three tanh layers and SGD, where fixed scale won 21 times with a mean gap of +0.00873. The new win count is a narrow 21 to 19. The refit changes optimization as well as test inputs. It does not identify a single causal pixel or validate a preferred normalization rule. [All pixel checks](../results/digit_probes.csv) · [Refit measurements](../results/digit_refit.csv)
 
+The two most extreme test values came from the same image in two splits. In the one-layer ReLU model with momentum, [capping just that pixel](sensitivity.md#one-pixel-in-two-splits) in both appearances moved the mean gap from −0.000305 to +0.001813 nats. Fixed scale still won 18 of 40 pairs.
+
 ## Initial gradients and progress
 
 The first-layer gradient norm in three-layer ReLU models with fixed SD 0.01 was about 0.000136 on moons, 0.000277 on Digits and 0.000255 on Wine, comparing medians. The matched SD 0.1 control increased those gradients by roughly 100 times. With zero hidden biases and a fixed readout, scaling three ReLU hidden matrices by ten scales the initial logits by 1,000. A derivative with respect to the first matrix contains the other two matrices. The loss derivative also depends on the logits, so a factor of 100 for the loss gradient is approximate.
@@ -72,10 +77,10 @@ To separate comparisons between scales from variation within each scale, we rank
 | He | 0.800 | 0.675 |
 | Semi-orthogonal | 0.700 | 0.700 |
 
-Each correlation uses only five seeds. All 1,152 correlations were defined for each progress measure. Large initial loss can give a model more room to improve. Neither statistic establishes that a larger gradient causes better generalization. The [longer training check](delay.md) asks a narrower question about training loss and reports the result at four times the original budget. [All gradient diagnostics](../results/gradients.csv)
+Each correlation uses only five seeds. All 1,152 correlations were defined for each progress measure. A high starting loss leaves more room to improve. With He initialization the median correlation was 0.80 for both [starting loss and loss reduction](sensitivity.md#starting-loss-and-progress), yet −0.15 for negative loss at the quarter checkpoint. A large drop can still leave a model with high loss. The [longer training check](delay.md#when-the-last-hidden-layer-goes-inactive) measures which ReLU units remained active at four times the original budget. [All gradient diagnostics](../results/gradients.csv)
 
 ## Data and scope
 
 The real benchmarks use the bundled scikit-learn 1.8.0 copies of the **Optical Recognition of Handwritten Digits** and **Wine Recognition** datasets. The former uses the parity of the original digit, with odd as positive. The latter uses the second class in the loader, target index 1, as positive. A stratified split holds out 450 of 1,797 digits or 45 of 178 wine samples. All preprocessing statistics are fit on the training partition. No raw observations are distributed here.
 
-The code and tables separate the initial design from the exploratory probes. None of these outcomes was used for automated hyperparameter selection. Test-set reuse in the follow-ups limits confirmatory interpretation. The replication’s 2,100 fits, the extension’s 5,760 fits, the 360 training-only trajectories and the 1,920 Digits refits include controls and replays of shared conditions.
+The sweep table includes two exploratory test-input probes alongside the primary measurements. The refit and extended training results have separate tables. None of these outcomes was used for automated hyperparameter selection. Test-set reuse in the follow-ups limits confirmatory interpretation. The replication’s 2,100 fits, the extension’s 5,760 fits, the 360 training-only trajectories and the 1,920 Digits refits include controls and replays of shared conditions.

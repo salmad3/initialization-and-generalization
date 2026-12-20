@@ -50,6 +50,16 @@ class ArtifactTests(unittest.TestCase):
         for value in main["mean_loss"]:
             self.assertIn(f"{value:.5f}", readme)
         self.assertIn(f"{main['wins']} of 300", readme)
+        for field in ("win_margin", "loss_margin"):
+            self.assertIn(f"{main[field]:.5f}", readme)
+        for value in [main["mean_gap"], *main["dataset_interval"]]:
+            self.assertIn(f"{value:+.5f}".replace("-", "−"), readme)
+        report = json.loads((ROOT / "results/sensitivity.json").read_text(encoding="utf-8"))
+        group = report["replication"]["0.8"]["final_training_loss_above_0.20"]
+        self.assertTrue(group["exact_largest_gaps"])
+        self.assertIn(f"{group['fixed']} largest wins", readme)
+        self.assertIn(f"Inspect rank {group['other_pairs'] + 1}", readme)
+        self.assertIn("[Explore locally](#explore-locally)", readme)
 
     def test_responsive_picture(self):
         parser = ReadmeImages()

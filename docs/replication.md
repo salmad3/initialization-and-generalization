@@ -4,7 +4,7 @@ A win counts every pair equally. Averaging the difference also captures the size
 
 ## The four comparisons
 
-Each row compares 300 matched networks per initializer. The reported difference is normal minus Glorot test loss. A negative difference favors normal. A win is strictly lower loss at epoch 900. No pair tied on test loss.
+Both grids and their win counts were known before this repository. “Original” and “Replication” identify those earlier grids. Each row compares 300 pairs of networks. The reported difference is normal minus Glorot test loss. A negative difference favors normal. A win is strictly lower loss at epoch 900. No pair tied on test loss.
 
 | Grid | Normal SD | SGD rate | Normal wins | Mean normal loss | Mean Glorot loss | Median difference | Mean difference |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -18,6 +18,12 @@ The two original comparisons share the same 300 Glorot fits. The two replication
 **The pattern depends on the outcome.** At rate 0.8 in the replication, normal had lower mean test loss on 21 of 30 datasets. Its mean accuracy was 94.28%, compared with 95.24% for Glorot. Normal won on accuracy in 134 pairs, Glorot in 142, and 24 tied. Log loss takes predicted confidence into account even when the predicted class is unchanged.
 
 At 0.8 the 95% dataset bootstrap interval was −0.00311 to +0.02683 nats. Resampling both datasets and seeds gave −0.00405 to +0.02751. Both include zero. Dropping any single dataset left the observed mean difference positive. These checks answer different questions, and the underlying mean preference remains unresolved. See [the analysis](results.md) for both rates and their uncertainty.
+
+## Training loss at epoch 900
+
+In the replication at rate 0.8, Glorot’s 35 largest test wins came in exactly the 35 pairs where the fixed-scale fit ended above 0.20 training loss. In those pairs, fixed scale also averaged **8.66 percentage points lower test accuracy**. Confidence alone cannot explain the gap in correct classifications.
+
+We chose 0.20 after inspecting the results. Repeating the check on the other comparisons gave the same separation. The largest Glorot wins matched the 140 high-loss fits at half rate, 73 in the original grid and 50 in its larger-scale control. No Glorot fit ended above 0.20. These counts describe performance after 900 epochs. See the [contributions to the mean](sensitivity.md#training-loss-and-the-largest-gaps) and the distinction from the original 0.12 target.
 
 ## Which pairs switched at half rate?
 
@@ -50,8 +56,8 @@ Each training seed sets the initial NumPy generator. At zero-based epoch *e*, se
 From an installed checkout, run the [reference implementation](../src/initlab/replicate.py) with one to four workers. Writing a new path preserves the [recorded trial table](../results/replication.csv).
 
 ```sh
-python -m initlab.replicate --workers 4 --output rerun.csv
-python -m unittest discover -s tests -p test_replicate.py
+uv run --frozen --no-editable python -m initlab.replicate --workers 4 --output rerun/replication.csv
+uv run --frozen --no-editable python -m unittest discover -s tests -p test_replicate.py
 ```
 
 The [tests](../tests/test_replicate.py) check paired randomness, a numerical gradient, frozen early checkpoints, threshold edge cases and the rate transitions. Worker count does not change seed streams or row order. Floating-point changes across platforms and numerical libraries can compound during training. Compare key-matched results with tolerances and review any change in the conclusions.
